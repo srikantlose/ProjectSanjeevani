@@ -18,11 +18,22 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from eval.metrics import build_summary
+from services.api.db import Base, SessionLocal, engine
+from services.api.models import EvalRun
 from services.detection.engine import run as run_engine
 
 DEFAULT_MANIFEST = "data/manifests/eval_manifest.csv"
 DEFAULT_SPEED_FACTOR = 30.0
 RESULTS_DIR = Path("eval/results")
+
+
+def insert_eval_run(session_factory, run_at: str, manifest_path: str, summary: dict) -> None:
+    db = session_factory()
+    try:
+        db.add(EvalRun(run_at=run_at, manifest_path=manifest_path, results_json=json.dumps(summary)))
+        db.commit()
+    finally:
+        db.close()
 
 
 def _read_manifest(manifest_path: Path) -> list[dict]:
@@ -108,6 +119,10 @@ def main() -> None:
     with open(out_path, "w") as f:
         json.dump({"run_id": run_id, "records": records, "summary": summary}, f, indent=2)
     print(f"\nwrote {out_path}")
+
+    Base.metadata.create_all(bind=engine)
+    insert_eval_run(SessionLocal, run_at=run_id, manifest_path=args.manifest, summary=summary)
+    print(f"inserted eval_runs row (run_at={run_id}) -- GET /api/metrics/summary now serves it")
 
 
 if __name__ == "__main__":

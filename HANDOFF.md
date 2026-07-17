@@ -8,12 +8,10 @@ status see `PROGRESS.md`; for the task spec see `plan.md`. Branch: `main`.
 
 ## Current objective
 
-**Epic E8 (GATE-A and GATE-B) and E9-T1 (eval runner) are done.** Next up:
-**E9-T2** (metrics API + dashboard wiring — insert an `eval_runs` row from a
-run's results JSON so `GET /api/metrics/summary` serves real numbers instead
-of `no_runs`) or **E9-T3** (near-miss study on public UA-DETRAC footage, per
-the 2026-07-08 user decision — still needs the user's final go-ahead on that
-source per `docs/data_checklist.md` §5).
+**Epic E8 (GATE-A/B) and both E9-T1 (eval runner) and E9-T2 (metrics wiring)
+are done.** Next up: **E9-T3** (near-miss study on public UA-DETRAC footage,
+per the 2026-07-08 user decision — still needs the user's final go-ahead on
+that source per `docs/data_checklist.md` §5) or start **E10** (polish/demo).
 
 ---
 
@@ -56,20 +54,22 @@ source per `docs/data_checklist.md` §5).
   E9-T1 deviation-log entry for why this is correct, honest output and not a
   bug (short-decisive: `junction_cam.yaml`'s collision override needs 45s of
   post-impact stillness to confirm, which no collision-only clip in the
-  manifest is long enough to provide). All **109 tests pass**.
+  manifest is long enough to provide).
+- E9-T2 / **metrics wiring done**: `eval/run_eval.py` now inserts a real
+  `eval_runs` row after every run. `GET /api/metrics/summary` and the
+  `/metrics` dashboard view both live-verified serving real numbers
+  (screenshot via Playwright; `API_BASE` was temporarily pointed at 8010 for
+  this one check since it's hardcoded to the occupied port 8000, then
+  reverted). All **114 tests pass**.
 
-**Not started:** E9-T2, E9-T3, E10. E10-T5 (styling) is blocked on user design
-specs — do not start it.
+**Not started:** E9-T3, E10. E10-T5 (styling) is blocked on user design specs
+— do not start it.
 
 ---
 
 ## Active thread — what to do next
 
 No open thread. Natural next steps, in no particular required order:
-- **E9-T2**: wire a real `eval_runs` row from `eval/run_eval.py`'s output into
-  the DB (`services/api/models.py::EvalRun` already exists) so
-  `GET /api/metrics/summary` serves real numbers — currently only tested
-  against a hand-inserted synthetic row (see E7-T7 entry below).
 - **E9-T3**: near-miss study. Needs the user's sign-off on UA-DETRAC as the
   long-form footage source (flagged, not yet confirmed) before pulling data.
 - **E10**: preflight script, rehearsal checklist, report skeleton. E10-T3's
@@ -99,6 +99,13 @@ plus 37 unused clips from this session's batch 2
   per-camera-tuning trade-off, intentionally left as honest eval output (see
   PROGRESS.md's E9-T1 entry). If it needs addressing, the fix is a
   structural one (per-incident-type profiles), not a threshold tweak.
+- **The dashboard's `API_BASE` (`apps/dashboard/src/lib/api.ts`) is hardcoded
+  to `http://localhost:8000`, which this machine can't use for testing** (see
+  do-not-touch). To live-verify any dashboard page against a real API, the
+  established pattern is: temporarily point `API_BASE` at 8010, verify, then
+  revert and confirm a clean `git diff` before moving on — same pattern
+  E7-T6 used for a temporary `tick_interval_s` change. Don't leave this
+  pointed at 8010.
 - **GATE-B clip (`cadp_batch2_0011_trim.mp4`) starts after the incident, not
   before it.** The source is an edited TV-documentary-style compilation with
   hard scene cuts; the actual moment of impact is never shown on camera. The
@@ -176,7 +183,7 @@ plus 37 unused clips from this session's batch 2
 Run from project root. Python is `venv/Scripts/python.exe` (Windows).
 
 ```bash
-# Full test suite — expect "109 passed"
+# Full test suite — expect "114 passed"
 venv/Scripts/python.exe -m pytest -q
 
 # GATE-B headless engine run over real footage — expect 7 candidates
@@ -196,7 +203,9 @@ curl -s -X POST http://127.0.0.1:8010/api/incidents/<id>/verify \
 #    ambulance_id, hospital_name, eta_seconds, route[]
 
 # Offline eval runner over the full manifest — expect TPR ~0.286, FAR 0.0
-# (see PROGRESS.md's E9-T1 entry for why TPR is honestly this low)
+# (see PROGRESS.md's E9-T1 entry for why TPR is honestly this low). Also
+# inserts a real eval_runs row, so GET /api/metrics/summary + the /metrics
+# dashboard view will serve these numbers on the next API start.
 venv/Scripts/python.exe -m eval.run_eval
 ```
 
