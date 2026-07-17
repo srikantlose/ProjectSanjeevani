@@ -8,10 +8,12 @@ status see `PROGRESS.md`; for the task spec see `plan.md`. Branch: `main`.
 
 ## Current objective
 
-**Epic E8 (GATE-A/B) and both E9-T1 (eval runner) and E9-T2 (metrics wiring)
-are done.** Next up: **E9-T3** (near-miss study on public UA-DETRAC footage,
-per the 2026-07-08 user decision — still needs the user's final go-ahead on
-that source per `docs/data_checklist.md` §5) or start **E10** (polish/demo).
+**Epic E8 (GATE-A/B), E9-T1 (eval runner), E9-T2 (metrics wiring), and E10-T1
+(preflight + run_demo.ps1) are all done.** Next up: **E9-T3** (near-miss study
+— still needs the user's sign-off on UA-DETRAC per `docs/data_checklist.md`
+§5) or **E10-T2/T3** (rehearsal+backup video / report skeleton — both need
+either a human at the keyboard or are otherwise worth checking in on before
+continuing autonomously; see "Active thread" below).
 
 ---
 
@@ -60,21 +62,36 @@ that source per `docs/data_checklist.md` §5) or start **E10** (polish/demo).
   `/metrics` dashboard view both live-verified serving real numbers
   (screenshot via Playwright; `API_BASE` was temporarily pointed at 8010 for
   this one check since it's hardcoded to the occupied port 8000, then
-  reverted). All **114 tests pass**.
+  reverted).
+- E10-T1 / **preflight + run_demo.ps1 done**: `scripts/preflight.py` (6
+  checks: CUDA, ports 8000/5173 free, ffmpeg, all 26 demo-pair routes cached,
+  tile cache non-empty, both scenario videos exist) run live -- 5/6 pass, the
+  6th (port 8000) correctly fails on this machine (the unrelated pre-existing
+  process). `scripts/run_demo.ps1` written and syntax-checked but **not
+  executed end-to-end** here (would bind port 8000). All **114 tests pass**.
 
-**Not started:** E9-T3, E10. E10-T5 (styling) is blocked on user design specs
-— do not start it.
+**Not started:** E9-T3, E10-T2/T3/T4/T5.
 
 ---
 
 ## Active thread — what to do next
 
-No open thread. Natural next steps, in no particular required order:
+No open thread. Auto mode exited partway through this session (a tool
+temporarily failed its safety check, unrelated to any actual problem with the
+work) -- the next agent should check in with the user about how to proceed
+rather than assuming continued full autonomy. Natural next steps, in no
+particular required order:
 - **E9-T3**: near-miss study. Needs the user's sign-off on UA-DETRAC as the
   long-form footage source (flagged, not yet confirmed) before pulling data.
-- **E10**: preflight script, rehearsal checklist, report skeleton. E10-T3's
-  report/future-work doc should include the per-camera-tuning trade-off
-  E9-T1 surfaced (see PROGRESS.md).
+- **E10-T2**: rehearsal + backup video. The "rehearse ≥5×" and screen-recording
+  parts need a human at the keyboard, not something an agent can do solo --
+  worth confirming with the user how they want to handle this one. Drafting
+  `docs/demo_script.md` itself (the 7 beats mapped to operator actions +
+  failure playbook) doesn't need a human, though.
+- **E10-T3**: report skeleton + future-work doc. No blockers -- can fill real
+  E9 metrics now that they exist. Should explicitly include the per-camera-
+  tuning trade-off E9-T1 surfaced (see PROGRESS.md's E9-T1 entry).
+- **E10-T4**: stretch/optional (IDD fine-tuning), lowest priority.
 
 Also available as unreviewed inventory if E9 needs more manifest rows: 55
 unused CADP clips from the original E8-T1 batch
@@ -207,6 +224,10 @@ curl -s -X POST http://127.0.0.1:8010/api/incidents/<id>/verify \
 # inserts a real eval_runs row, so GET /api/metrics/summary + the /metrics
 # dashboard view will serve these numbers on the next API start.
 venv/Scripts/python.exe -m eval.run_eval
+
+# Pre-flight check — expect 5/6 PASS on this machine (port 8000 correctly
+# FAILs, see Do-not-touch)
+venv/Scripts/python.exe scripts/preflight.py
 ```
 
 **Cleanup after any live run:** kill your uvicorn (find its PID via
@@ -220,6 +241,10 @@ be committed.
 ## Do-not-touch
 
 - **Port 8000 processes** (unrelated other project). Not ours. Use 8010+.
+  This also means `scripts/run_demo.ps1` can't be run end-to-end on this
+  machine (it binds 8000 by design, matching the real demo port) — it was
+  syntax-checked but not executed here. Don't "fix" this by changing its
+  default port; the real deployment machine won't have this conflict.
 - **`configs/modes/city.yaml` / `highway.yaml`** — mode-level defaults.
   Per-clip tuning belongs in camera `overrides`, not here.
 - **`cadp_0024.mp4`'s manifest row** — intentionally kept for offline eval
