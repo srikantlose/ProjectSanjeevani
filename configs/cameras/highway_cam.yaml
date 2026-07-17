@@ -1,12 +1,24 @@
-# PLACEHOLDER source_video pending E8-T1 real footage (see docs/data_checklist.md
-# and PROGRESS.md's E8-T2 deviation note). camera_id/mode/location are the real,
-# final demo values from plan.md; only source_video + rois need to change once
-# the real highway stationary-vehicle clip lands -- swap is source_video + a
-# manifest row, nothing structural.
 camera_id: highway_cam
 mode: highway
-source_video: tests/fixtures/vtest.avi
+source_video: data/processed/cadp_batch2_0011_trim.mp4
 location: {lat: 13.0358, lon: 77.5970, label: "Hebbal flyover approach (NH-44)"}
 rois:
-  live_lane: [[0, 0], [768, 0], [768, 576], [0, 576]]
-overrides: {}
+  # Full-frame: this source clip's camera zooms out partway through (a real PTZ
+  # move in the source footage, ~t=65-85s), which shifts the overturned lorry's
+  # on-screen position/scale substantially. A tightly-drawn near-carriageway
+  # polygon would risk losing the vehicle's centroid across that transition and
+  # resetting its stationary timer. The far carriageway in this clip only has
+  # normal flowing traffic (no legitimate stationary-firing risk there), so a
+  # full-frame ROI costs nothing here. Empirically verified via a standalone
+  # probe (frame-by-frame stationary-signal scoring): score crosses the 0.85
+  # override at ~t=21s and holds at the 0.9 max through the zoom transition to
+  # the end of the clip.
+  live_lane: [[0, 0], [1280, 0], [1280, 720], [0, 720]]
+overrides:
+  signals:
+    collision:
+      stationary_duration_s: 45.0  # 3.0 default false-confirms: this clip's lane closure causes real hard
+                                    # braking/queuing as through-traffic squeezes past the wreck, and ordinary
+                                    # cars stopping briefly in that queue read as post-impact stationary
+                                    # confirmation. Same false-positive pattern documented for junction_cam.yaml.
+      velocity_drop_threshold: 25.0  # 15.0 default trips on the same hard-braking-into-the-queue dynamics.
