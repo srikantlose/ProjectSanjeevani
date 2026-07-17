@@ -90,10 +90,13 @@ def run(
     evidence_out_root: str = "data/clips",
     queue_path: str = "data/queue/pending_incidents.jsonl",
     start_retry_thread: bool = True,
+    source_video_override: str | None = None,
 ) -> list[IncidentCandidate]:
     cfg = load_engine_config(camera_yaml)
     if speed_factor is not None:
         cfg.processing.speed_factor = speed_factor
+    if source_video_override is not None:
+        cfg.camera.source_video = source_video_override
 
     device = None if cfg.detector.device == "auto" else cfg.detector.device
     detector = Detector(

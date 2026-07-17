@@ -8,10 +8,12 @@ status see `PROGRESS.md`; for the task spec see `plan.md`. Branch: `main`.
 
 ## Current objective
 
-**Epic E8 (GATE-A and GATE-B) is fully cleared.** Both demo scenarios run
-end-to-end against real footage. Next up is **E9 (Evaluation)**, starting with
-E9-T1 (offline eval runner against `data/manifests/eval_manifest.csv`, which
-now has real rows for 4 positive `scenario_type`s + negatives).
+**Epic E8 (GATE-A and GATE-B) and E9-T1 (eval runner) are done.** Next up:
+**E9-T2** (metrics API + dashboard wiring — insert an `eval_runs` row from a
+run's results JSON so `GET /api/metrics/summary` serves real numbers instead
+of `no_runs`) or **E9-T3** (near-miss study on public UA-DETRAC footage, per
+the 2026-07-08 user decision — still needs the user's final go-ahead on that
+source per `docs/data_checklist.md` §5).
 
 ---
 
@@ -45,32 +47,58 @@ now has real rows for 4 positive `scenario_type`s + negatives).
 - `PROGRESS.md` deviation log has the full GATE-B writeup (E8-T4 entry).
 - All **101 tests pass**.
 
-**Not started:** E9 (eval), E10 (polish/demo). E10-T5 (styling) is blocked on
-user design specs — do not start it.
+**Done (this session, continued):**
+- E9-T1 / **eval runner built and run against the real manifest**: `eval/metrics.py`
+  (pure functions), `eval/run_eval.py` (CLI), `tests/test_eval_metrics.py` (8
+  tests). `services/detection/engine.run()` gained a `source_video_override`
+  kwarg so one camera config can be evaluated against many different clips.
+  First real run: **TPR 0.286 (2/7), FAR 0.0 (0/15)** — see PROGRESS.md's
+  E9-T1 deviation-log entry for why this is correct, honest output and not a
+  bug (short-decisive: `junction_cam.yaml`'s collision override needs 45s of
+  post-impact stillness to confirm, which no collision-only clip in the
+  manifest is long enough to provide). All **109 tests pass**.
+
+**Not started:** E9-T2, E9-T3, E10. E10-T5 (styling) is blocked on user design
+specs — do not start it.
 
 ---
 
 ## Active thread — what to do next
 
-No open thread in this work stream — E8 is done. Natural next step is **E9-T1**
-(eval runner): batch-run the engine (headless) against every row in
-`data/manifests/eval_manifest.csv`, score against `gt_label`/`gt_event_time_s`,
-compute the metrics plan.md §11 specifies (TPR, FAR, occlusion robustness,
-mean latency by scenario type). The manifest currently has rows for
-`city_collision` (x3), `city_negative` (x15), `city_crowd_only`,
-`city_riderdown_occluded`, and `highway_stationary` — 5 distinct
-`scenario_type`s across 21 rows, well past the original ≥15-rows/≥2-positive-
-types pause point.
+No open thread. Natural next steps, in no particular required order:
+- **E9-T2**: wire a real `eval_runs` row from `eval/run_eval.py`'s output into
+  the DB (`services/api/models.py::EvalRun` already exists) so
+  `GET /api/metrics/summary` serves real numbers — currently only tested
+  against a hand-inserted synthetic row (see E7-T7 entry below).
+- **E9-T3**: near-miss study. Needs the user's sign-off on UA-DETRAC as the
+  long-form footage source (flagged, not yet confirmed) before pulling data.
+- **E10**: preflight script, rehearsal checklist, report skeleton. E10-T3's
+  report/future-work doc should include the per-camera-tuning trade-off
+  E9-T1 surfaced (see PROGRESS.md).
 
-Also available as unreviewed inventory if E9 needs more rows: 55 unused CADP
-clips from the original E8-T1 batch (`data/processed/cadp_0002..0058.mp4`,
-minus the 3 already in the manifest) plus 37 unused clips from this session's
-batch 2 (`cadp_batch2_0001..0038.mp4`, minus `_0011_trim`).
+Also available as unreviewed inventory if E9 needs more manifest rows: 55
+unused CADP clips from the original E8-T1 batch
+(`data/processed/cadp_0002..0058.mp4`, minus the 3 already in the manifest)
+plus 37 unused clips from this session's batch 2
+(`cadp_batch2_0001..0038.mp4`, minus `_0011_trim`).
 
 ---
 
 ## Decisions and rationale (do not relitigate)
 
+- **`eval/metrics.py`'s `far` is the standard False Alarm Rate** (fraction of
+  negative clips that incorrectly fired), **not** the literal plan.md §11
+  wording ("predicted negatives / negatives"), which taken literally is the
+  true-negative rate — the opposite of what "FAR" means everywhere else in
+  this domain. Treated as a spec typo, not followed literally.
+- **`junction_cam.yaml`'s low collision TPR on short clips (`ccd_crash_*`,
+  `cadp_0001.mp4`) is not a bug and should not be "fixed"** by loosening
+  `collision.stationary_duration_s` back down — that override exists
+  specifically to keep GATE-A's live demo (`cadp_0016.mp4`) from
+  false-firing on ordinary stopped city traffic. This is a genuine
+  per-camera-tuning trade-off, intentionally left as honest eval output (see
+  PROGRESS.md's E9-T1 entry). If it needs addressing, the fix is a
+  structural one (per-incident-type profiles), not a threshold tweak.
 - **GATE-B clip (`cadp_batch2_0011_trim.mp4`) starts after the incident, not
   before it.** The source is an edited TV-documentary-style compilation with
   hard scene cuts; the actual moment of impact is never shown on camera. The
@@ -148,7 +176,7 @@ batch 2 (`cadp_batch2_0001..0038.mp4`, minus `_0011_trim`).
 Run from project root. Python is `venv/Scripts/python.exe` (Windows).
 
 ```bash
-# Full test suite — expect "101 passed"
+# Full test suite — expect "109 passed"
 venv/Scripts/python.exe -m pytest -q
 
 # GATE-B headless engine run over real footage — expect 7 candidates
@@ -166,6 +194,10 @@ curl -s -X POST http://127.0.0.1:8010/api/incidents/<id>/verify \
   -H "Content-Type: application/json" -d '{"decision":"confirm"}'
 # -> {"status":"DISPATCHED"}; GET that incident shows a dispatch{} block with
 #    ambulance_id, hospital_name, eta_seconds, route[]
+
+# Offline eval runner over the full manifest — expect TPR ~0.286, FAR 0.0
+# (see PROGRESS.md's E9-T1 entry for why TPR is honestly this low)
+venv/Scripts/python.exe -m eval.run_eval
 ```
 
 **Cleanup after any live run:** kill your uvicorn (find its PID via
