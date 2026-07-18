@@ -8,12 +8,9 @@ status see `PROGRESS.md`; for the task spec see `plan.md`. Branch: `main`.
 
 ## Current objective
 
-**Epic E8 (GATE-A/B), E9-T1 (eval runner), E9-T2 (metrics wiring), and E10-T1
-(preflight + run_demo.ps1) are all done.** Next up: **E9-T3** (near-miss study
-— still needs the user's sign-off on UA-DETRAC per `docs/data_checklist.md`
-§5) or **E10-T2/T3** (rehearsal+backup video / report skeleton — both need
-either a human at the keyboard or are otherwise worth checking in on before
-continuing autonomously; see "Active thread" below).
+**E8 (GATE-A/B), E9-T1, E9-T2, E10-T1, and the scriptable half of E10-T2/T3
+are all done.** What's left needs either the user's input or a human
+physically at the keyboard — see "Active thread" below.
 
 ---
 
@@ -70,28 +67,43 @@ continuing autonomously; see "Active thread" below).
   process). `scripts/run_demo.ps1` written and syntax-checked but **not
   executed end-to-end** here (would bind port 8000). All **114 tests pass**.
 
-**Not started:** E9-T3, E10-T2/T3/T4/T5.
+**Done (this session, continued further):**
+- E10-T2 (scriptable half) / **`docs/demo_script.md` written**: 7 beats from
+  plan.md §1.5 mapped to exact operator actions (terminal commands, which
+  window to watch, what to narrate) + the §14 failure playbook as a table.
+  Its own "Rehearsal" section explicitly flags that the ≥5x rehearsal and
+  backup-video recording are NOT done (need a human at the keyboard) and
+  leaves a blank line for the recording's path once it exists.
+- E10-T3 / **`docs/report_skeleton.md` + `docs/future_work.md` written**:
+  9-chapter skeleton with real E9-T1 numbers filled in directly from
+  `eval/results/20260717T191131Z.json` (not placeholders), each number
+  annotated with what it honestly means (TPR miss root cause,
+  occlusion_robustness=0 being a footage gap not a bug, the n=1 crowd-
+  assisted split's weak statistical weight). `future_work.md` covers both
+  the original six "Describe" bucket items (plan.md §1.4) and four
+  build-surfaced findings (per-camera calibration trade-off, junction
+  seeding density, occlusion footage gap, untested pose-confirmation path).
+  Related work / ethics / diagrams are flagged "to write from scratch" —
+  no fabricated literature content.
+
+**Not started:** E9-T3, E10-T2 (rehearsal/recording only), E10-T4, E10-T5.
 
 ---
 
 ## Active thread — what to do next
 
-No open thread. Auto mode exited partway through this session (a tool
-temporarily failed its safety check, unrelated to any actual problem with the
-work) -- the next agent should check in with the user about how to proceed
-rather than assuming continued full autonomy. Natural next steps, in no
-particular required order:
+Everything scriptable in E9/E10 without further user input or a human at
+the keyboard is now done. Three real open items remain, none of which this
+agent can close alone:
 - **E9-T3**: near-miss study. Needs the user's sign-off on UA-DETRAC as the
   long-form footage source (flagged, not yet confirmed) before pulling data.
-- **E10-T2**: rehearsal + backup video. The "rehearse ≥5×" and screen-recording
-  parts need a human at the keyboard, not something an agent can do solo --
-  worth confirming with the user how they want to handle this one. Drafting
-  `docs/demo_script.md` itself (the 7 beats mapped to operator actions +
-  failure playbook) doesn't need a human, though.
-- **E10-T3**: report skeleton + future-work doc. No blockers -- can fill real
-  E9 metrics now that they exist. Should explicitly include the per-camera-
-  tuning trade-off E9-T1 surfaced (see PROGRESS.md's E9-T1 entry).
-- **E10-T4**: stretch/optional (IDD fine-tuning), lowest priority.
+- **E10-T2 rehearsal + recording**: needs a human physically running the
+  demo ≥5x and recording one flawless pass. `docs/demo_script.md` (the
+  script itself) is done and ready to rehearse from.
+- **E10-T4**: stretch/optional (IDD fine-tuning), lowest priority, skippable
+  entirely if time is short.
+- **E10-T5**: styling pass — stays BLOCKED on user design specs, do not
+  start under any circumstance until they're provided (standing directive).
 
 Also available as unreviewed inventory if E9 needs more manifest rows: 55
 unused CADP clips from the original E8-T1 batch
