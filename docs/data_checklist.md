@@ -139,10 +139,23 @@ live YouTube stream it's a citable, reproducible academic source.
 (same Kaggle account/API token as UCF-Crime above covers this too, if you go
 that route).
 
+**Confirmed 2026-07-18: user signed off on UA-DETRAC.** `eval/near_miss/conflicts.py`
+is now built (E9-T3) and ready to run — the only remaining step is getting real
+footage onto disk, which still needs a human (Drive/Kaggle click-through, not
+scriptable).
+
 **Steps:**
-1. **Please confirm this choice** (or name a different long-form source you'd rather use) before E9-T3 runs against it — per the original data-sourcing decision, the near-miss footage source needs your sign-off, not just mine.
-2. If approved: download 2-3 of the longest available sequences (several are 1-2 minutes each in the public release; concatenating several sequences from the *same* camera location gives a longer continuous analysis window) into `data/raw/ua_detrac/`.
-3. `eval/near_miss/conflicts.py` (built in E9-T3) runs directly against whatever lands in `data/processed/` after `make_clips.py` — no manifest row needed for this one, it's a separate study, not part of `eval_manifest.csv`.
+1. ~~Confirm this choice~~ — done, see above.
+2. Download 2-3 of the longest available sequences (several are 1-2 minutes each in the public release; concatenating several sequences from the *same* camera location gives a longer continuous analysis window) into `data/raw/ua_detrac/`.
+3. Normalize via the same pipeline as every other source:
+   ```
+   venv\Scripts\python.exe scripts\make_clips.py --src data/raw/ua_detrac --out data/processed
+   ```
+4. Run the near-miss study directly against a processed clip (no manifest row needed — this is a separate study, not part of `eval_manifest.csv`):
+   ```
+   venv\Scripts\python.exe -m eval.near_miss.conflicts --video data/processed/ua_detrac_0001.mp4 --camera configs/cameras/junction_cam.yaml
+   ```
+   This writes `eval/near_miss/results/ua_detrac_0001_conflicts.csv`, a conflicts-per-hour table, `heatmap.png`, and `study.md`. Repeat per downloaded sequence.
 
 ---
 

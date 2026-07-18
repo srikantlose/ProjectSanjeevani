@@ -8,9 +8,10 @@ status see `PROGRESS.md`; for the task spec see `plan.md`. Branch: `main`.
 
 ## Current objective
 
-**E8 (GATE-A/B), E9-T1, E9-T2, E10-T1, and the scriptable half of E10-T2/T3
-are all done.** What's left needs either the user's input or a human
-physically at the keyboard — see "Active thread" below.
+**E8 (GATE-A/B), E9-T1, E9-T2, E10-T1, the scriptable half of E10-T2/T3, and
+now E9-T3's code are all done.** What's left needs either a human physically
+downloading footage or physically at the keyboard for rehearsal — see
+"Active thread" below.
 
 ---
 
@@ -86,17 +87,43 @@ physically at the keyboard — see "Active thread" below.
   Related work / ethics / diagrams are flagged "to write from scratch" —
   no fabricated literature content.
 
-**Not started:** E9-T3, E10-T2 (rehearsal/recording only), E10-T4, E10-T5.
+**Done (this session, continued further still):**
+- E9-T3 (code half) / **`eval/near_miss/conflicts.py` built and
+  live-verified**: reuses `Detector`+`TrackHistoryBuilder`+`VideoSource`
+  directly (no signals/fusion/evidence), grids the camera's road/live_lane
+  ROI into a `--grid`x`--grid` mesh, logs a conflict when two different
+  tracks share a cell within `--window-s` with at least one moving,
+  deduplicates per track pair within `--dedupe-s`, and writes
+  `{video_stem}_conflicts.csv` / `_heatmap.png` / `_study.md` under
+  `eval/near_miss/results/` (gitignored, same as `eval/results/`). 14 new
+  tests (`tests/test_near_miss_conflicts.py`), plus a real end-to-end CLI
+  run against `vtest.avi` (42 conflicts found, all correctly
+  `pedestrian-pedestrian` since that clip has no vehicles). Caught and fixed
+  a real bug during that live run: the study.md honesty note's `§` character
+  was being written in the platform's default cp1252 encoding on Windows
+  (invalid UTF-8) — fixed with explicit `encoding="utf-8"` on both file
+  writes. **128 tests pass** (114 + 14 new).
+- `docs/data_checklist.md` §5 updated: **user confirmed UA-DETRAC on
+  2026-07-18** — the checklist now has the exact download → `make_clips.py`
+  → CLI-invocation steps rather than a pending confirmation ask.
+
+**Not started:** E9-T3 (actual study run — needs real footage on disk),
+E10-T2 (rehearsal/recording only), E10-T4, E10-T5.
 
 ---
 
 ## Active thread — what to do next
 
-Everything scriptable in E9/E10 without further user input or a human at
-the keyboard is now done. Three real open items remain, none of which this
-agent can close alone:
-- **E9-T3**: near-miss study. Needs the user's sign-off on UA-DETRAC as the
-  long-form footage source (flagged, not yet confirmed) before pulling data.
+Everything scriptable across E9/E10 is now done, including E9-T3's code.
+Two real open items remain, neither closeable by this agent alone:
+- **E9-T3 — needs a human to actually download footage.** `docs/data_checklist.md`
+  §5 has the exact steps: grab 2-3 of the longest UA-DETRAC sequences into
+  `data/raw/ua_detrac/`, run `scripts/make_clips.py --src data/raw/ua_detrac
+  --out data/processed`, then
+  `python -m eval.near_miss.conflicts --video data/processed/ua_detrac_0001.mp4
+  --camera configs/cameras/junction_cam.yaml` per sequence. The module itself
+  needs no further code changes — this is purely a data-acquisition step,
+  same shape as E8-T1's original blocker.
 - **E10-T2 rehearsal + recording**: needs a human physically running the
   demo ≥5x and recording one flawless pass. `docs/demo_script.md` (the
   script itself) is done and ready to rehearse from.
@@ -167,6 +194,13 @@ plus 37 unused clips from this session's batch 2
 - **Port 8000 was NOT used for API testing** (same as GATE-A) — unrelated
   pre-existing processes from another project. Used **8010** instead, killed
   cleanly after verification (PID confirmed via `netstat`, not a blind kill).
+- **`eval/near_miss/conflicts.py`'s speed threshold (5.0) is a raw smoothed
+  px/frame magnitude, not a literal px/s value** — same as every other
+  signal module (`crowd.py`'s `SETTLED_SPEED_PX`, `collision.py`'s
+  `STATIONARY_SPEED_THRESHOLD`). `TrackState.velocity` is never actually
+  divided by fps anywhere in this codebase; don't "fix" this module in
+  isolation to use true px/s, it would make its threshold inconsistent with
+  every other signal that reads the same field.
 
 ---
 
@@ -212,7 +246,7 @@ plus 37 unused clips from this session's batch 2
 Run from project root. Python is `venv/Scripts/python.exe` (Windows).
 
 ```bash
-# Full test suite — expect "114 passed"
+# Full test suite — expect "128 passed"
 venv/Scripts/python.exe -m pytest -q
 
 # GATE-B headless engine run over real footage — expect 7 candidates
@@ -240,6 +274,13 @@ venv/Scripts/python.exe -m eval.run_eval
 # Pre-flight check — expect 5/6 PASS on this machine (port 8000 correctly
 # FAILs, see Do-not-touch)
 venv/Scripts/python.exe scripts/preflight.py
+
+# Near-miss conflict study (E9-T3) — module is code-complete; this runs against
+# vtest.avi as a smoke check since no real UA-DETRAC footage is on disk yet.
+# Once footage lands (see docs/data_checklist.md §5), swap in the real clip
+# and configs/cameras/junction_cam.yaml or highway_cam.yaml.
+venv/Scripts/python.exe -m eval.near_miss.conflicts \
+  --video tests/fixtures/vtest.avi --camera configs/cameras/vtest_highway_test.yaml
 ```
 
 **Cleanup after any live run:** kill your uvicorn (find its PID via

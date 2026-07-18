@@ -9,6 +9,7 @@ scikit-learn
 numpy
 scipy
 shapely
+matplotlib
 pyyaml
 httpx
 pytest
