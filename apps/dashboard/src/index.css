@@ -1,9 +1,225 @@
 @import "tailwindcss";
 
-:root {
+/* Enables `dark:` prefixed utilities (Tailwind v4 dropped darkMode:"class" from
+   config -- this custom variant is the CSS-first replacement). Most color
+   theming below instead happens by overriding the --color-* custom properties
+   under :root.dark, so components rarely need dark: prefixes at all -- see
+   the block below. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* Light M3 palette -- values taken directly from the user-supplied design
+     templates (Material Design 3 tailwind.config), not invented. */
+  --color-background: #faf8ff;
+  --color-surface: #faf8ff;
+  --color-surface-dim: #d2d9f4;
+  --color-surface-bright: #faf8ff;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #f2f3ff;
+  --color-surface-container: #eaedff;
+  --color-surface-container-high: #e2e7ff;
+  --color-surface-container-highest: #dae2fd;
+  --color-surface-variant: #dae2fd;
+  --color-surface-tint: #bf0229;
+  --color-on-background: #131b2e;
+  --color-on-surface: #131b2e;
+  --color-on-surface-variant: #5c403f;
+  --color-outline: #906f6e;
+  --color-outline-variant: #e5bdbb;
+  --color-inverse-surface: #283044;
+  --color-inverse-on-surface: #eef0ff;
+  --color-inverse-primary: #ffb3b1;
+
+  --color-primary: #9e001f;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #c8102e;
+  --color-on-primary-container: #ffdad8;
+  --color-primary-fixed: #ffdad8;
+  --color-primary-fixed-dim: #ffb3b1;
+  --color-on-primary-fixed: #410007;
+  --color-on-primary-fixed-variant: #92001c;
+
+  --color-secondary: #2559bd;
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: #6c98ff;
+  --color-on-secondary-container: #002f76;
+  --color-secondary-fixed: #dae2ff;
+  --color-secondary-fixed-dim: #b1c5ff;
+  --color-on-secondary-fixed: #001946;
+  --color-on-secondary-fixed-variant: #00419e;
+
+  --color-tertiary: #00583b;
+  --color-on-tertiary: #ffffff;
+  --color-tertiary-container: #00734e;
+  --color-on-tertiary-container: #6efbbd;
+  --color-tertiary-fixed: #6ffbbe;
+  --color-tertiary-fixed-dim: #4edea3;
+  --color-on-tertiary-fixed: #002113;
+  --color-on-tertiary-fixed-variant: #005236;
+
+  --color-error: #ba1a1a;
+  --color-on-error: #ffffff;
+  --color-error-container: #ffdad6;
+  --color-on-error-container: #93000a;
+
+  /* Radius */
+  --radius: 0.25rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --radius-full: 9999px;
+
+  /* Named spacing scale, additive to Tailwind's default numeric scale */
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 32px;
+  --spacing-gutter: 16px;
+  --spacing-unit: 4px;
+  --spacing-margin-mobile: 16px;
+  --spacing-margin-desktop: 32px;
+
+  /* Font families -- paired with same-named text sizes below (e.g.
+     `font-headline-md text-headline-md` sets family + size/leading/tracking/weight
+     together, matching how the templates combine them). */
+  --font-headline-md: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display-lg-mobile: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display-lg: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-stat-lg: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-body-bold: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-label-caps: "JetBrains Mono", ui-monospace, monospace;
+  --font-body-base: "Inter", ui-sans-serif, system-ui, sans-serif;
+
+  --text-headline-md: 24px;
+  --text-headline-md--line-height: 32px;
+  --text-headline-md--letter-spacing: -0.01em;
+  --text-headline-md--font-weight: 700;
+
+  --text-display-lg-mobile: 28px;
+  --text-display-lg-mobile--line-height: 34px;
+  --text-display-lg-mobile--letter-spacing: -0.01em;
+  --text-display-lg-mobile--font-weight: 800;
+
+  --text-display-lg: 36px;
+  --text-display-lg--line-height: 44px;
+  --text-display-lg--letter-spacing: -0.02em;
+  --text-display-lg--font-weight: 800;
+
+  --text-stat-lg: 32px;
+  --text-stat-lg--line-height: 40px;
+  --text-stat-lg--letter-spacing: -0.01em;
+  --text-stat-lg--font-weight: 700;
+
+  --text-body-bold: 16px;
+  --text-body-bold--line-height: 24px;
+  --text-body-bold--font-weight: 600;
+
+  --text-label-caps: 12px;
+  --text-label-caps--line-height: 16px;
+  --text-label-caps--letter-spacing: 0.05em;
+  --text-label-caps--font-weight: 700;
+
+  --text-body-base: 16px;
+  --text-body-base--line-height: 24px;
+  --text-body-base--font-weight: 400;
+}
+
+/* Dark palette. The source templates declared darkMode:"class" but only ever
+   rendered light-mode hex values, so this counterpart is derived (not copied)
+   from the same M3 tokens using standard M3 semantics: an `X-fixed`/`X-fixed-dim`
+   pair and `inverse-*` tokens are, by M3 definition, the *other* scheme's
+   values for that role -- e.g. light-mode's `inverse-primary` IS dark-mode's
+   `primary`. Applied wherever the template gives a real anchor value; the
+   surface-elevation ladder and the neutral-variant ramp (M3 has no inverse
+   token for these) are hand-built around those anchors. The `*-fixed`/
+   `*-fixed-variant` tokens are intentionally NOT overridden here -- by M3
+   definition they're theme-invariant. */
+:root.dark {
   color-scheme: dark;
+
+  --color-background: #283044;
+  --color-surface: #283044;
+  --color-on-background: #eef0ff;
+  --color-on-surface: #eef0ff;
+  --color-inverse-surface: #faf8ff;
+  --color-inverse-on-surface: #131b2e;
+  --color-inverse-primary: #9e001f;
+
+  --color-surface-container-lowest: #0e0d15;
+  --color-surface-dim: #1a1826;
+  --color-surface-container-low: #2c3448;
+  --color-surface-container: #313a50;
+  --color-surface-container-high: #3c4560;
+  --color-surface-container-highest: #48516d;
+  --color-surface-bright: #4d5773;
+  --color-surface-variant: #4a3433;
+
+  --color-on-surface-variant: #d8c2c0;
+  --color-outline: #a58a89;
+  --color-outline-variant: #5c403f;
+
+  --color-primary: #ffb3b1;
+  --color-on-primary: #410007;
+  --color-primary-container: #92001c;
+  --color-on-primary-container: #ffdad8;
+  --color-surface-tint: #ffb3b1;
+
+  --color-secondary: #b1c5ff;
+  --color-on-secondary: #001946;
+  --color-secondary-container: #00419e;
+  --color-on-secondary-container: #dae2ff;
+
+  --color-tertiary: #4edea3;
+  --color-on-tertiary: #002113;
+  --color-tertiary-container: #005236;
+  --color-on-tertiary-container: #6ffbbe;
+
+  --color-error: #ffb4ab;
+  --color-on-error: #690005;
+  --color-error-container: #93000a;
+  --color-on-error-container: #ffdad6;
+}
+
+:root {
+  color-scheme: light;
 }
 
 body {
   margin: 0;
+  font-family: var(--font-body-base);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background-color: var(--color-outline-variant);
+  border-radius: 4px;
+}
+
+@keyframes pulse-crimson {
+  0% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(158, 0, 31, 0.7);
+  }
+  70% {
+    transform: scale(1);
+    box-shadow: 0 0 0 10px rgba(158, 0, 31, 0);
+  }
+  100% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(158, 0, 31, 0);
+  }
+}
+.pulse-crimson {
+  animation: pulse-crimson 2s infinite;
+}
+
+@keyframes dash {
+  to {
+    stroke-dashoffset: -12;
+  }
 }

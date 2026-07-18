@@ -4,7 +4,6 @@ import Stopwatch from '../components/Stopwatch'
 import { useStore } from '../store'
 
 function Dispatch() {
-  const wsStatus = useStore((s) => s.wsStatus)
   const incidents = useStore((s) => s.incidents)
 
   const activeIncident = Object.values(incidents).sort(
@@ -12,12 +11,14 @@ function Dispatch() {
   )[0]
 
   return (
-    <div className="flex flex-col gap-4 p-4">
-      <h1>Dispatch</h1>
-      <p>ws: {wsStatus}</p>
-      <Stopwatch incident={activeIncident} />
-      <EtaBanner incident={activeIncident} />
-      <MapView />
+    <div className="flex flex-col gap-md p-md h-full">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-sm shrink-0">
+        <Stopwatch incident={activeIncident} />
+        <EtaBanner incident={activeIncident} />
+      </div>
+      <div className="flex-1 min-h-0">
+        <MapView />
+      </div>
     </div>
   )
 }

@@ -8,6 +8,13 @@ const CENTER: [number, number] = [77.6, 12.97]
 const ZOOM = 12
 const TWEEN_DURATION_MS = 1000
 
+// Marker colors matching the M3 palette in src/index.css: crimson primary for
+// the incident (danger), siren-blue secondary for the moving ambulance, green
+// tertiary for the destination hospital.
+const INCIDENT_MARKER_COLOR = '#9e001f'
+const AMBULANCE_MARKER_COLOR = '#2559bd'
+const HOSPITAL_MARKER_COLOR = '#00583b'
+
 function MapView() {
   const mapContainerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<maplibregl.Map | null>(null)
@@ -56,10 +63,16 @@ function MapView() {
       zoom: ZOOM,
     })
     mapRef.current = map
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right')
 
     map.on('load', () => {
       map.addSource('route', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
-      map.addLayer({ id: 'route-line', type: 'line', source: 'route', paint: { 'line-width': 4 } })
+      map.addLayer({
+        id: 'route-line',
+        type: 'line',
+        source: 'route',
+        paint: { 'line-width': 4, 'line-color': AMBULANCE_MARKER_COLOR, 'line-dasharray': [2, 2] },
+      })
     })
 
     return () => {
@@ -87,7 +100,7 @@ function MapView() {
       if (dispatchedIncident) {
         const { lat, lon } = dispatchedIncident.location
         if (!incidentMarkerRef.current) {
-          incidentMarkerRef.current = new maplibregl.Marker({ color: 'blue' }).setLngLat([lon, lat]).addTo(map)
+          incidentMarkerRef.current = new maplibregl.Marker({ color: INCIDENT_MARKER_COLOR }).setLngLat([lon, lat]).addTo(map)
         } else {
           incidentMarkerRef.current.setLngLat([lon, lat])
         }
@@ -97,7 +110,7 @@ function MapView() {
       const hospital = hospitals.find((h) => h.id === hospitalId)
       if (hospital) {
         if (!hospitalMarkerRef.current) {
-          hospitalMarkerRef.current = new maplibregl.Marker({ color: 'green' })
+          hospitalMarkerRef.current = new maplibregl.Marker({ color: HOSPITAL_MARKER_COLOR })
             .setLngLat([hospital.lon, hospital.lat])
             .addTo(map)
         } else {
@@ -136,16 +149,25 @@ function MapView() {
         let marker = markers[id]
         if (!marker) {
           const el = document.createElement('div')
-          el.style.background = 'white'
-          el.style.border = '1px solid black'
+          el.style.background = state === 'GREEN' ? '#00734e' : '#ffffff'
+          el.style.color = state === 'GREEN' ? '#6efbbd' : '#5c403f'
+          el.style.border = `1px solid ${state === 'GREEN' ? '#00734e' : '#906f6e'}`
           el.style.borderRadius = '999px'
-          el.style.padding = '2px 6px'
+          el.style.padding = '2px 8px'
           el.style.fontSize = '10px'
+          el.style.fontFamily = '"JetBrains Mono", ui-monospace, monospace'
+          el.style.fontWeight = '700'
+          el.style.letterSpacing = '0.05em'
+          el.style.textTransform = 'uppercase'
           el.textContent = state
           marker = new maplibregl.Marker({ element: el }).setLngLat([junction.lon, junction.lat]).addTo(map)
           markers[id] = marker
         } else {
-          marker.getElement().textContent = state
+          const el = marker.getElement()
+          el.textContent = state
+          el.style.background = state === 'GREEN' ? '#00734e' : '#ffffff'
+          el.style.color = state === 'GREEN' ? '#6efbbd' : '#5c403f'
+          el.style.border = `1px solid ${state === 'GREEN' ? '#00734e' : '#906f6e'}`
         }
       }
     }
@@ -162,7 +184,9 @@ function MapView() {
     if (!map || !latest) return
 
     if (!ambulanceMarkerRef.current) {
-      ambulanceMarkerRef.current = new maplibregl.Marker({ color: 'red' }).setLngLat([latest.lon, latest.lat]).addTo(map)
+      ambulanceMarkerRef.current = new maplibregl.Marker({ color: AMBULANCE_MARKER_COLOR })
+        .setLngLat([latest.lon, latest.lat])
+        .addTo(map)
       return
     }
 
@@ -182,7 +206,11 @@ function MapView() {
     tweenFrameRef.current = requestAnimationFrame(step)
   }, [ambulances, dispatchedIncident])
 
-  return <div ref={mapContainerRef} className="w-full h-[32rem]" />
+  return (
+    <div className="w-full h-full min-h-[24rem] bg-surface-container-lowest border border-outline-variant rounded overflow-hidden">
+      <div ref={mapContainerRef} className="w-full h-full" />
+    </div>
+  )
 }
 
 export default MapView

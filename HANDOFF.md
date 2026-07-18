@@ -8,10 +8,10 @@ status see `PROGRESS.md`; for the task spec see `plan.md`. Branch: `main`.
 
 ## Current objective
 
-**E8 (GATE-A/B), E9-T1, E9-T2, E10-T1, the scriptable half of E10-T2/T3, and
-now E9-T3's code are all done.** What's left needs either a human physically
-downloading footage or physically at the keyboard for rehearsal — see
-"Active thread" below.
+**E8 (GATE-A/B), E9-T1, E9-T2, E10-T1, the scriptable half of E10-T2/T3,
+E9-T3's code, and now E10-T5 (styling pass) are all done.** What's left
+needs either a human physically downloading footage or physically at the
+keyboard for rehearsal — see "Active thread" below.
 
 ---
 
@@ -107,15 +107,34 @@ downloading footage or physically at the keyboard for rehearsal — see
   2026-07-18** — the checklist now has the exact download → `make_clips.py`
   → CLI-invocation steps rather than a pending confirmation ask.
 
+**Done (this session, continued yet further):**
+- E10-T5 / **dashboard styling pass, applied**: user provided 4 Material
+  Design 3 HTML template screens (with freedom over layout/placement, only
+  the visual language had to match); confirmed via `AskUserQuestion`:
+  self-hosted fonts, light+dark toggle, functional-shell-only. Full M3
+  design-token translation into Tailwind v4's `@theme` (`src/index.css`), a
+  derived dark palette (see PROGRESS.md's E10-T5 entry for the M3
+  fixed/inverse-token derivation method — not guessed), new
+  `src/components/AppShell.tsx` (top bar + side nav + theme toggle) and
+  `src/lib/display.tsx` (severity/status/ambulance-state/corridor-state →
+  tone mappings + Badge/Card/StatCard primitives), and a full restyle of all
+  4 views + 8 components using only their existing real data. `tsc --noEmit`
+  + `vite build` clean, zero external font requests confirmed in the built
+  output, live-verified in a real browser (both themes) against a real
+  engine-posted/confirmed/dispatched incident. **128 tests still pass**
+  (backend untouched). Standing memory `feedback_frontend_minimal` updated —
+  no longer a blocker.
+
 **Not started:** E9-T3 (actual study run — needs real footage on disk),
-E10-T2 (rehearsal/recording only), E10-T4, E10-T5.
+E10-T2 (rehearsal/recording only), E10-T4.
 
 ---
 
 ## Active thread — what to do next
 
-Everything scriptable across E9/E10 is now done, including E9-T3's code.
-Two real open items remain, neither closeable by this agent alone:
+Everything scriptable across E9/E10 is now done, including E9-T3's code and
+E10-T5's styling pass. Two real open items remain, neither closeable by this
+agent alone:
 - **E9-T3 — needs a human to actually download footage.** `docs/data_checklist.md`
   §5 has the exact steps: grab 2-3 of the longest UA-DETRAC sequences into
   `data/raw/ua_detrac/`, run `scripts/make_clips.py --src data/raw/ua_detrac
@@ -129,8 +148,6 @@ Two real open items remain, neither closeable by this agent alone:
   script itself) is done and ready to rehearse from.
 - **E10-T4**: stretch/optional (IDD fine-tuning), lowest priority, skippable
   entirely if time is short.
-- **E10-T5**: styling pass — stays BLOCKED on user design specs, do not
-  start under any circumstance until they're provided (standing directive).
 
 Also available as unreviewed inventory if E9 needs more manifest rows: 55
 unused CADP clips from the original E8-T1 batch
@@ -201,6 +218,23 @@ plus 37 unused clips from this session's batch 2
   divided by fps anywhere in this codebase; don't "fix" this module in
   isolation to use true px/s, it would make its threshold inconsistent with
   every other signal that reads the same field.
+- **The dashboard's dark palette (`src/index.css`'s `:root.dark` block) is
+  derived from M3 fixed/inverse token semantics, not invented from scratch
+  and not copied from any template** (the user's templates only ever
+  rendered light-mode hex values despite declaring `darkMode:"class"`).
+  `X-fixed`/`X-fixed-dim`/`inverse-*` tokens are, by M3 definition, the same
+  tone as it appears in the *other* scheme — e.g. light's `inverse-primary`
+  literally IS dark's `primary`. Used those real anchors wherever the
+  template supplied one; only the surface-elevation ladder and
+  neutral-variant ramp were hand-built (M3 has no inverse token for those).
+  If the user provides revised/official dark-mode hex values later, replace
+  these derived ones rather than layering on top.
+- **`src/lib/ws.ts`'s `WS_URL` is hardcoded to port 8000 independently of
+  `API_BASE`** (`src/lib/api.ts`) — found while live-verifying E10-T5. Not a
+  bug from that task and deliberately not refactored (behavior is out of
+  scope for a styling pass) — but if `API_BASE` is ever pointed elsewhere for
+  a live check, `WS_URL` needs the same temporary change or the WS status
+  pill will show `closed` even though the API itself is reachable.
 
 ---
 
@@ -238,6 +272,17 @@ plus 37 unused clips from this session's batch 2
   than eyeballing frames and guessing) is much more reliable — used for both
   GATE-A (detection-density sweeps) and GATE-B (stationary-signal scoring
   through a camera zoom) this way.
+- **Dashboard styling now has a real design system (E10-T5)** — use the
+  existing M3 tokens in `src/index.css` (`@theme` block) and the
+  primitives/tone-mappings in `src/lib/display.tsx` (`Badge`, `Card`,
+  `StatCard`, `severityDisplay`/`statusDisplay`/etc.) for any new dashboard
+  UI, rather than reverting to unstyled markup or inventing new ad hoc
+  classes. When writing a color class that needs to vary at runtime (e.g. a
+  severity-dependent bar color), define the full literal class string in
+  `display.tsx`'s `TONE` map — Tailwind's compiler only picks up classes it
+  can find via static analysis of the source text, so a runtime
+  `.replace()`/string-concatenation trick on a class name silently produces
+  no CSS.
 
 ---
 
@@ -281,6 +326,13 @@ venv/Scripts/python.exe scripts/preflight.py
 # and configs/cameras/junction_cam.yaml or highway_cam.yaml.
 venv/Scripts/python.exe -m eval.near_miss.conflicts \
   --video tests/fixtures/vtest.avi --camera configs/cameras/vtest_highway_test.yaml
+
+# Dashboard type-check + build (E10-T5 styling) — both must be clean, and the
+# build output must have zero external font requests (fonts are self-hosted)
+cd apps/dashboard
+npx tsc --noEmit
+npx vite build   # then: grep -rl "fonts.googleapis\|fonts.gstatic" dist/ -> no matches
+rm -rf dist      # don't commit the build output
 ```
 
 **Cleanup after any live run:** kill your uvicorn (find its PID via

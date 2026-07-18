@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
+import AppShell from './components/AppShell'
 import { fetchIncidents } from './lib/api'
 import { connectWS } from './lib/ws'
 import { useStore } from './store'
@@ -20,11 +21,13 @@ function App() {
 
   return (
     <Routes>
-      <Route path="/" element={<Navigate to="/control" replace />} />
-      <Route path="/control" element={<Control />} />
-      <Route path="/dispatch" element={<Dispatch />} />
-      <Route path="/hospital" element={<Hospital />} />
-      <Route path="/metrics" element={<Metrics />} />
+      <Route element={<AppShell />}>
+        <Route path="/" element={<Navigate to="/control" replace />} />
+        <Route path="/control" element={<Control />} />
+        <Route path="/dispatch" element={<Dispatch />} />
+        <Route path="/hospital" element={<Hospital />} />
+        <Route path="/metrics" element={<Metrics />} />
+      </Route>
     </Routes>
   )
 }
