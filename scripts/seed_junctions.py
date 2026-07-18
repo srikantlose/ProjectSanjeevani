@@ -52,7 +52,7 @@ def fetch_from_overpass() -> list[dict] | None:
     node["highway"="traffic_signals"]({south},{west},{north},{east});
     out;
     """
-    headers = {"Accept": "application/json", "User-Agent": "SanjeevaniDemo/1.0 (academic project)"}
+    headers = {"Accept": "application/json", "User-Agent": "SanjeevaniDemo/1.0 (demo project)"}
     try:
         response = httpx.post(OVERPASS_URL, data={"data": query}, headers=headers, timeout=65.0)
         response.raise_for_status()

@@ -1,6 +1,6 @@
 # Project Sanjeevani
 
-AI accident detection and golden-hour response for Indian roads — a final-year academic project piloted on Bengaluru traffic footage.
+AI accident detection and golden-hour response for Indian roads, piloted on Bengaluru traffic footage.
 
 Watches camera video, detects a probable accident within seconds (including via crowd-clustering when the impact itself is occluded), has an operator confirm it with one tap, triages severity, and drives a simulated golden-hour response: ambulance dispatch on a real Bengaluru map, a green-corridor signal sequence, and a hospital pre-alert.
 

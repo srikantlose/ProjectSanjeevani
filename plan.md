@@ -13,7 +13,7 @@ This document is the single source of truth for building Project Sanjeevani. It 
 
 ### 1.1 What this project is
 
-Sanjeevani is an AI system that watches traffic camera video, detects probable road accidents within seconds, has a human operator confirm them with one tap, classifies severity, and drives a simulated emergency response: ambulance dispatch on a real Bengaluru map, a green-corridor signal sequence along the route, and a hospital pre-alert. It is a solo final-year academic project. The deliverable is a **working, rehearsed, five-minute live demo** plus a written report — not a production system.
+Sanjeevani is an AI system that watches traffic camera video, detects probable road accidents within seconds, has a human operator confirm them with one tap, classifies severity, and drives a simulated emergency response: ambulance dispatch on a real Bengaluru map, a green-corridor signal sequence along the route, and a hospital pre-alert. It is a solo project. The deliverable is a **working, rehearsed, five-minute live demo** plus a written report — not a production system.
 
 ### 1.2 The core loop
 
@@ -113,7 +113,7 @@ Node (`apps/dashboard/package.json`): react, react-dom, react-router-dom, maplib
 
 **Routing:** OSRM public server `https://router.project-osrm.org/route/v1/driving/{lon1},{lat1};{lon2},{lat2}?overview=full&geometries=geojson` with a 2 s timeout; on any failure fall back to committed GeoJSON in `data/routes/` (prefetched by `scripts/prefetch_routes.py`, §9.2).
 
-**Map tiles:** browser never hits OSM directly. API proxies `GET /tiles/{z}/{x}/{y}.png` → `https://tile.openstreetmap.org/{z}/{x}/{y}.png` with header `User-Agent: SanjeevaniDemo/1.0 (academic project)` (OSM tile policy requires a UA), caching each PNG at `data/tile_cache/{z}/{x}/{y}.png` forever. One rehearsal warms the whole demo tile set.
+**Map tiles:** browser never hits OSM directly. API proxies `GET /tiles/{z}/{x}/{y}.png` → `https://tile.openstreetmap.org/{z}/{x}/{y}.png` with header `User-Agent: SanjeevaniDemo/1.0 (demo project)` (OSM tile policy requires a UA), caching each PNG at `data/tile_cache/{z}/{x}/{y}.png` forever. One rehearsal warms the whole demo tile set.
 
 **Junction seed:** `scripts/seed_junctions.py` queries Overpass once at build time (§9.1); committed output `data/seed/junctions.json` is the runtime source. Overpass is never called at demo time.
 

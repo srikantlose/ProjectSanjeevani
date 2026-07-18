@@ -13,7 +13,7 @@ from pathlib import Path
 import httpx
 from fastapi import APIRouter, HTTPException, Response
 
-USER_AGENT = "SanjeevaniDemo/1.0 (academic project)"
+USER_AGENT = "SanjeevaniDemo/1.0 (demo project)"
 
 router = APIRouter()
 
