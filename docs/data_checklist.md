@@ -186,9 +186,45 @@ occluded one but still lets the pipeline be smoke-tested end-to-end.
 
 ## 7. IDD (India Driving Dataset) — stretch only, E10-T4
 
-Only needed for the optional fine-tuning stretch task. Academic registration
-required at [idd.insaan.iiit.ac.in](https://idd.insaan.iiit.ac.in/). **Do not
-prioritize this until E8/E9 are done and E10-T4 is actually being started.**
+Only needed for the optional fine-tuning stretch task, which teaches the
+detector an **`autorickshaw`** class that stock COCO/YOLO11 lacks (currently
+mis-mapped to car/truck — plan.md §15). Registration required at
+[idd.insaan.iiit.ac.in](https://idd.insaan.iiit.ac.in/). **Lowest priority —
+skippable entirely; only start once E8/E9 are done.**
+
+**Scope decision (2026-07-18):** the fine-tuned model is an experiment / report
+artifact — it is **not** swapped into the live demo, so GATE-A/GATE-B stay on
+the verified stock `yolo11s`. Wiring it into the demo later would be a separate
+task requiring full re-verification of both gates.
+
+The tooling is already built: `scripts/finetune_idd.py` (VOC→YOLO converter,
+`data.yaml` generator, train wrapper, and a `val` step that prints per-class
+mAP — the honest, citable accuracy number). Only the download and one
+format-verification pass are manual.
+
+**Steps:**
+1. Register, download the **IDD Detection** set (bounding boxes — *not* IDD
+   Segmentation) into `data/raw/idd/`. Note its actual on-disk layout and
+   annotation format.
+2. **Verify format before converting.** `scripts/finetune_idd.py` assumes
+   Pascal-VOC XML annotations and a specific IDD label vocabulary
+   (`IDD_CLASS_MAP` in that file). IDD's format has varied across releases, so
+   open one annotation file and confirm: (a) it's VOC XML with `<size>` +
+   `<object><name>`/`<bndbox>`; (b) the label spellings match the map's keys.
+   The `convert` step prints any unmapped labels it drops — run it on one split
+   first and add any surfaced names to `IDD_CLASS_MAP` (→ one of the 7 target
+   classes, or `None` to ignore).
+3. Convert each split, write the descriptor, fine-tune, and report mAP:
+   ```
+   venv\Scripts\python.exe scripts\finetune_idd.py convert --images data/raw/idd/<...>/train --annotations data/raw/idd/<...>/train --split train
+   venv\Scripts\python.exe scripts\finetune_idd.py convert --images data/raw/idd/<...>/val   --annotations data/raw/idd/<...>/val   --split val
+   venv\Scripts\python.exe scripts\finetune_idd.py data-yaml
+   venv\Scripts\python.exe scripts\finetune_idd.py train --data data/idd_yolo/idd.yaml --epochs 50   # add --freeze 10 if the split is small
+   venv\Scripts\python.exe scripts\finetune_idd.py val --weights runs/detect/idd_finetune/weights/best.pt --data data/idd_yolo/idd.yaml
+   ```
+   Converted dataset (`data/idd_yolo/`), training runs (`runs/`), and weights
+   (`models/`) are all gitignored. Record the `val` mAP in the report
+   (`docs/report_skeleton.md` §6).
 
 ---
 

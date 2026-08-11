@@ -13,6 +13,10 @@ apps/dashboard/dist/
 # Models (large binary weights)
 models/
 
+# Training runs + converted IDD dataset (E10-T4 fine-tuning, gitignored like other data)
+runs/
+data/idd_yolo/
+
 # Data - raw and generated, not checked in
 data/raw/
 data/processed/

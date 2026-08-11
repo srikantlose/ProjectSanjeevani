@@ -125,16 +125,29 @@ keyboard for rehearsal — see "Active thread" below.
   (backend untouched). Standing memory `feedback_frontend_minimal` updated —
   no longer a blocker.
 
-**Not started:** E9-T3 (actual study run — needs real footage on disk),
-E10-T2 (rehearsal/recording only), E10-T4.
+**Done (this session, continued yet further still):**
+- E10-T4 / **IDD fine-tuning scaffold built** (stretch/optional):
+  `scripts/finetune_idd.py` — VOC→YOLO converter + `data.yaml` generator +
+  `train`/`val` wrappers, 10 tests (`tests/test_finetune_idd.py`). Adds an
+  `autorickshaw` class to the existing 6 (the one documented COCO gap, §15),
+  **experiment-only** — deliberately not wired into the demo, so GATE-A/B
+  calibration is untouched (both user decisions, 2026-07-18). `runs/` and
+  `data/idd_yolo/` gitignored. **Not runnable** until IDD is downloaded
+  (academic registration) AND its annotation format is verified against the
+  converter's assumptions — see `docs/data_checklist.md` §7. Full suite now
+  **138 passed**.
+
+**Not started (all human-gated):** E9-T3 (actual study run — needs footage on
+disk), E10-T2 (rehearsal/recording), E10-T4 run (needs IDD download).
 
 ---
 
 ## Active thread — what to do next
 
-Everything scriptable across E9/E10 is now done, including E9-T3's code and
-E10-T5's styling pass. Two real open items remain, neither closeable by this
-agent alone:
+Everything scriptable across E9/E10 is now done — E9-T3's code, E10-T5's
+styling pass, and E10-T4's fine-tuning scaffold. Every remaining item is
+gated on a human action (dataset download or physical rehearsal), none
+closeable by an agent alone:
 - **E9-T3 — needs a human to actually download footage.** `docs/data_checklist.md`
   §5 has the exact steps: grab 2-3 of the longest UA-DETRAC sequences into
   `data/raw/ua_detrac/`, run `scripts/make_clips.py --src data/raw/ua_detrac
@@ -146,8 +159,10 @@ agent alone:
 - **E10-T2 rehearsal + recording**: needs a human physically running the
   demo ≥5x and recording one flawless pass. `docs/demo_script.md` (the
   script itself) is done and ready to rehearse from.
-- **E10-T4**: stretch/optional (IDD fine-tuning), lowest priority, skippable
-  entirely if time is short.
+- **E10-T4 run** (stretch/optional, lowest priority): scaffold is built;
+  needs the IDD download + a format-verification pass before the
+  convert→train→val pipeline can run. `docs/data_checklist.md` §7 has the
+  exact steps. Skippable entirely if time is short.
 
 Also available as unreviewed inventory if E9 needs more manifest rows: 55
 unused CADP clips from the original E8-T1 batch
@@ -218,6 +233,14 @@ plus 37 unused clips from this session's batch 2
   divided by fps anywhere in this codebase; don't "fix" this module in
   isolation to use true px/s, it would make its threshold inconsistent with
   every other signal that reads the same field.
+- **E10-T4's fine-tuned model is experiment-only, not for the demo** (user
+  decision 2026-07-18). The class set is the existing 6 COCO names +
+  `autorickshaw` (not a full IDD-taxonomy remap), so the signals and gate
+  calibration stay valid. Don't wire the fine-tuned weights into
+  `configs/cameras/*.yaml` without a full GATE-A/B re-verification — that's a
+  separate, deliberately-deferred task. `scripts/finetune_idd.py`'s
+  `IDD_CLASS_MAP` and VOC-XML assumptions are unverified against real IDD
+  (format has shifted across releases) — verify before the first real run.
 - **The dashboard's dark palette (`src/index.css`'s `:root.dark` block) is
   derived from M3 fixed/inverse token semantics, not invented from scratch
   and not copied from any template** (the user's templates only ever
@@ -291,7 +314,7 @@ plus 37 unused clips from this session's batch 2
 Run from project root. Python is `venv/Scripts/python.exe` (Windows).
 
 ```bash
-# Full test suite — expect "128 passed"
+# Full test suite — expect "138 passed"
 venv/Scripts/python.exe -m pytest -q
 
 # GATE-B headless engine run over real footage — expect 7 candidates
