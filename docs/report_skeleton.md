@@ -182,6 +182,40 @@ across `city_collision`/`city_crowd_only`/`highway_stationary`, 15 negative):
   documented for `cadp_0016`/`cadp_batch2_0011_trim`), not independent
   validation. Don't overstate this split's statistical weight given n=1.
 
+### 6.1 System performance (measured 2026-07-18)
+
+Timing/throughput figures, measured directly on the dev machine (RTX 4060).
+Distinct from the detection-quality metrics above.
+
+| Metric | Value | How measured |
+|---|---|---|
+| Detector throughput | **72.8 FPS** (13.7 ms/frame) | `Detector.track()` (YOLO11s@960 + ByteTrack) over 120 real 1280×720 frames, steady-state after a 15-frame warmup (excludes model load / CUDA init) |
+| Dispatch latency | **~0.88 s** mean (814–938 ms, n=5) | Wall-clock of the `POST /verify` (confirm) round-trip, which synchronously does nearest-ambulance selection + OSRM route resolution + hospital pre-alert before returning `DISPATCHED`; real routes of 129–566 points |
+| Detection latency | 19.8 s (highway stalled-vehicle), 26.8 s (city crowd) | event onset → first flagged candidate; consistent with the mean-latency rows above |
+| Crash-to-dispatch (machine-side) | **~21 s** highway / ~28 s city | detection latency + dispatch latency; **excludes** the operator's confirm tap (near-instant in the demo but a real human step) |
+
+- **Framing for the report:** the headline comparison is crash-to-dispatch
+  (~21 s) vs the **8–15 min call-based baseline** (§1) — roughly **20–40×
+  faster**. State the scope honestly: this is machine detection + automated
+  dispatch with one operator confirm in between; it does not include
+  real-world ambulance travel time (that's separately simulated on the map).
+- **The ~20 s detection latency is deliberate, not a ceiling.** The
+  stationary signal requires 8–20 s of sustained evidence before it fires
+  (`min_duration_s`/`ramp_full_duration_s` in the mode YAML) — that latency
+  is *why* the false-alarm rate is 0%, so present it as a precision/latency
+  trade-off, not a performance limit.
+- **Throughput has ~7× real-time headroom**: the pipeline is *run* at a 10
+  FPS processing cadence for real-time playback, while the detector sustains
+  72.8 FPS — i.e. one GPU has margin to spare (headroom for higher-rate
+  processing or multiple concurrent feeds). Report it as sustained throughput
+  / headroom, not as the operating frame rate.
+- **`crash_to_dispatch_s` in the eval summary JSON is still `null`** — it is
+  reserved for a full timed *human-in-the-loop* rehearsal (E10-T2, ≥5 runs),
+  which hasn't happened. The ~21 s above is a single automated timed
+  measurement of the machine path, sufficient for the report's baseline
+  comparison but not a substitute for the rehearsal figure. Fill the JSON
+  field from the rehearsal when E10-T2 is run.
+
 ## 7. Near-miss study (E9-T3)
 
 *Blocked as of this skeleton being written* — needs the user's sign-off on
