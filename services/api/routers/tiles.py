@@ -30,18 +30,33 @@ async def _fetch_upstream(z: int, x: int, y: int) -> bytes:
         return response.content
 
 
+def _write_cache(cache_path: Path, content: bytes) -> None:
+    """Writes via a temp file + rename, so a failed write (e.g. a full disk)
+    never leaves a truncated tile behind to be served from cache forever."""
+    tmp_path = cache_path.with_name(cache_path.name + ".tmp")
+    try:
+        cache_path.parent.mkdir(parents=True, exist_ok=True)
+        tmp_path.write_bytes(content)
+        os.replace(tmp_path, cache_path)
+    except OSError:
+        tmp_path.unlink(missing_ok=True)  # still serve the tile; just don't cache it
+
+
 @router.get("/tiles/{z}/{x}/{y}.png")
 async def get_tile(z: int, x: int, y: int):
     cache_path = _cache_root() / str(z) / str(x) / f"{y}.png"
-    if cache_path.exists():
+    # An empty file is a corrupt entry from an interrupted write: treat it as a
+    # miss so it gets fetched again and repaired.
+    if cache_path.exists() and cache_path.stat().st_size > 0:
         return Response(content=cache_path.read_bytes(), media_type="image/png")
 
     try:
         content = await _fetch_upstream(z, x, y)
     except httpx.HTTPError:
         raise HTTPException(status_code=502, detail="upstream tile fetch failed") from None
+    if not content:
+        raise HTTPException(status_code=502, detail="upstream returned an empty tile")
 
-    cache_path.parent.mkdir(parents=True, exist_ok=True)
-    cache_path.write_bytes(content)
+    _write_cache(cache_path, content)
 
     return Response(content=content, media_type="image/png")

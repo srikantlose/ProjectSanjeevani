@@ -46,6 +46,37 @@ def test_tile_upstream_failure_returns_502(client, tmp_path, monkeypatch):
     assert response.status_code == 502
 
 
+def test_empty_cached_tile_is_refetched_and_repaired(client, tmp_path, monkeypatch):
+    monkeypatch.setattr(tiles_module, "_cache_root", lambda: tmp_path)
+    cached_file = tmp_path / "4" / "5" / "6.png"
+    cached_file.parent.mkdir(parents=True)
+    cached_file.write_bytes(b"")  # what an interrupted write (e.g. a full disk) leaves behind
+
+    async def fake_fetch(z, x, y):
+        return b"fresh-png-bytes"
+
+    monkeypatch.setattr(tiles_module, "_fetch_upstream", fake_fetch)
+
+    response = client.get("/tiles/4/5/6.png")
+    assert response.status_code == 200
+    assert response.content == b"fresh-png-bytes"
+    assert cached_file.read_bytes() == b"fresh-png-bytes"
+    assert not list(tmp_path.rglob("*.tmp"))
+
+
+def test_empty_upstream_tile_is_not_cached(client, tmp_path, monkeypatch):
+    monkeypatch.setattr(tiles_module, "_cache_root", lambda: tmp_path)
+
+    async def empty_fetch(z, x, y):
+        return b""
+
+    monkeypatch.setattr(tiles_module, "_fetch_upstream", empty_fetch)
+
+    response = client.get("/tiles/7/8/9.png")
+    assert response.status_code == 502
+    assert not (tmp_path / "7" / "8" / "9.png").exists()
+
+
 def test_media_static_mount_serves_files(client):
     from pathlib import Path
 
