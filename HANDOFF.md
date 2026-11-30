@@ -325,6 +325,8 @@ venv/Scripts/python.exe -m services.detection.engine \
 
 # Full live chain (what GATE-A/-B actually require). Use port 8010, NOT 8000.
 venv/Scripts/python.exe -m uvicorn services.api.main:app --port 8010 &   # start API
+# Dashboard against that API (it defaults to :8000):
+#   cd apps/dashboard && VITE_API_BASE=http://127.0.0.1:8010 npx vite --host 127.0.0.1
 venv/Scripts/python.exe -m services.detection.engine \
   --camera configs/cameras/highway_cam.yaml --api-base-url http://127.0.0.1:8010
 curl -s http://127.0.0.1:8010/api/incidents          # 7 incidents, PENDING_VERIFICATION

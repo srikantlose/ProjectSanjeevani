@@ -1,6 +1,8 @@
 import type { Incident } from '../types/events'
 
-export const API_BASE = 'http://localhost:8000'
+// Defaults to the demo port. Set VITE_API_BASE (e.g. http://127.0.0.1:8010)
+// when 8000 is taken on a dev machine.
+export const API_BASE: string = import.meta.env.VITE_API_BASE ?? 'http://localhost:8000'
 
 export interface HospitalRecord {
   id: string
@@ -29,10 +31,19 @@ export interface JunctionRecord {
   lon: number
 }
 
-export async function fetchJunctions(): Promise<JunctionRecord[]> {
-  const res = await fetch(`${API_BASE}/api/junctions`)
-  if (!res.ok) throw new Error(`fetchJunctions failed: ${res.status}`)
-  return res.json()
+// Junctions are static seed data shared by the map and the corridor list, so
+// one request serves both; a failed request is dropped so the next call retries.
+let junctionsRequest: Promise<JunctionRecord[]> | null = null
+
+export function fetchJunctions(): Promise<JunctionRecord[]> {
+  junctionsRequest ??= fetch(`${API_BASE}/api/junctions`).then((res) => {
+    if (!res.ok) throw new Error(`fetchJunctions failed: ${res.status}`)
+    return res.json() as Promise<JunctionRecord[]>
+  })
+  junctionsRequest.catch(() => {
+    junctionsRequest = null
+  })
+  return junctionsRequest
 }
 
 export async function verifyIncident(id: string, decision: 'confirm' | 'reject'): Promise<{ id: string; status: string }> {

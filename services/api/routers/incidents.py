@@ -34,6 +34,7 @@ def _dispatch_payload(incident: Incident, db: Session) -> dict | None:
         "hospital_name": hospital.name if hospital else None,
         "eta_seconds": dispatch.eta_seconds_initial,
         "route": route,
+        "dispatched_at": dispatch.created_at,
     }
 
 

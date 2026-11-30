@@ -8,12 +8,45 @@ const CENTER: [number, number] = [77.6, 12.97]
 const ZOOM = 12
 const TWEEN_DURATION_MS = 1000
 
-// Marker colors matching the M3 palette in src/index.css: crimson primary for
-// the incident (danger), siren-blue secondary for the moving ambulance, green
-// tertiary for the destination hospital.
-const INCIDENT_MARKER_COLOR = '#9e001f'
-const AMBULANCE_MARKER_COLOR = '#2559bd'
-const HOSPITAL_MARKER_COLOR = '#00583b'
+// Marker and route colours come from the --map-* tokens in index.css.
+// Markers are HTML elements styled in CSS, so they follow light/dark on their
+// own; the canvas-drawn layers (route line, tile tint) are re-painted by
+// applyMapTheme whenever the mode changes.
+function cssVar(name: string, fallback: string): string {
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+  return value || fallback
+}
+
+function applyMapTheme(map: maplibregl.Map) {
+  if (!map.getLayer('route-line')) return
+  const isDark = document.documentElement.classList.contains('dark')
+  map.setPaintProperty('route-line', 'line-color', cssVar('--map-route', '#f08a00'))
+  map.setPaintProperty('route-casing', 'line-color', cssVar('--map-casing', '#5a3000'))
+  map.setPaintProperty('tint', 'background-color', cssVar('--map-tint', '#eff3ec'))
+  map.setPaintProperty('tint', 'background-opacity', Number(cssVar('--map-tint-opacity', '0.1')))
+  // Dark mode inverts the OSM raster's lightness (brightness-min > max) and
+  // rotates hue back so water stays blue and parks stay green.
+  map.setPaintProperty('osm', 'raster-brightness-min', isDark ? 0.92 : 0)
+  map.setPaintProperty('osm', 'raster-brightness-max', isDark ? 0.08 : 1)
+  map.setPaintProperty('osm', 'raster-hue-rotate', isDark ? 180 : 0)
+  map.setPaintProperty('osm', 'raster-saturation', isDark ? -0.55 : -0.25)
+  map.setPaintProperty('osm', 'raster-contrast', isDark ? 0.1 : 0)
+}
+
+const LEGEND = [
+  { label: 'Incident', swatch: 'w-3 h-3 rounded-full bg-alert' },
+  { label: 'Ambulance', swatch: 'w-3 h-3 rounded-full bg-saffron' },
+  { label: 'Hospital', swatch: 'w-3 h-3 rounded-full bg-herb' },
+  { label: 'Signal held green', swatch: 'w-6 h-3 rounded-full bg-herb' },
+]
+
+function pinElement(kind: 'incident' | 'ambulance' | 'hospital'): HTMLElement {
+  const icon = { incident: 'emergency', ambulance: 'ambulance', hospital: 'local_hospital' }[kind]
+  const el = document.createElement('div')
+  el.className = `map-pin map-pin--${kind}`
+  el.innerHTML = `<span class="icon">${icon}</span>`
+  return el
+}
 
 function MapView() {
   const mapContainerRef = useRef<HTMLDivElement>(null)
@@ -23,6 +56,7 @@ function MapView() {
   const hospitalMarkerRef = useRef<maplibregl.Marker | null>(null)
   const corridorMarkersRef = useRef<Record<string, maplibregl.Marker>>({})
   const tweenFrameRef = useRef<number | null>(null)
+  const fittedDispatchRef = useRef<string | null>(null)
 
   const incidents = useStore((s) => s.incidents)
   const ambulances = useStore((s) => s.ambulances)
@@ -30,7 +64,10 @@ function MapView() {
   const [hospitals, setHospitals] = useState<HospitalRecord[]>([])
   const [junctions, setJunctions] = useState<JunctionRecord[]>([])
 
-  const dispatchedIncident = Object.values(incidents).find((i) => i.dispatch)
+  // Most recent dispatch wins when several incidents have been dispatched.
+  const dispatchedIncident = Object.values(incidents)
+    .filter((i) => i.dispatch)
+    .sort((a, b) => Date.parse(b.detected_at) - Date.parse(a.detected_at))[0]
 
   useEffect(() => {
     fetchHospitals()
@@ -57,7 +94,10 @@ function MapView() {
             attribution: '© OpenStreetMap contributors',
           },
         },
-        layers: [{ id: 'osm', type: 'raster', source: 'osm' }],
+        layers: [
+          { id: 'osm', type: 'raster', source: 'osm' },
+          { id: 'tint', type: 'background', paint: { 'background-color': '#ffffff', 'background-opacity': 0 } },
+        ],
       },
       center: CENTER,
       zoom: ZOOM,
@@ -68,14 +108,27 @@ function MapView() {
     map.on('load', () => {
       map.addSource('route', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
       map.addLayer({
+        id: 'route-casing',
+        type: 'line',
+        source: 'route',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-width': 9, 'line-color': '#000000', 'line-opacity': 0.85 },
+      })
+      map.addLayer({
         id: 'route-line',
         type: 'line',
         source: 'route',
-        paint: { 'line-width': 4, 'line-color': AMBULANCE_MARKER_COLOR, 'line-dasharray': [2, 2] },
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-width': 5, 'line-color': '#ff8a00' },
       })
+      applyMapTheme(map)
     })
 
+    const observer = new MutationObserver(() => applyMapTheme(map))
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+
     return () => {
+      observer.disconnect()
       map.remove()
       mapRef.current = null
     }
@@ -100,7 +153,7 @@ function MapView() {
       if (dispatchedIncident) {
         const { lat, lon } = dispatchedIncident.location
         if (!incidentMarkerRef.current) {
-          incidentMarkerRef.current = new maplibregl.Marker({ color: INCIDENT_MARKER_COLOR }).setLngLat([lon, lat]).addTo(map)
+          incidentMarkerRef.current = new maplibregl.Marker({ element: pinElement('incident') }).setLngLat([lon, lat]).addTo(map)
         } else {
           incidentMarkerRef.current.setLngLat([lon, lat])
         }
@@ -110,16 +163,32 @@ function MapView() {
       const hospital = hospitals.find((h) => h.id === hospitalId)
       if (hospital) {
         if (!hospitalMarkerRef.current) {
-          hospitalMarkerRef.current = new maplibregl.Marker({ color: HOSPITAL_MARKER_COLOR })
+          hospitalMarkerRef.current = new maplibregl.Marker({ element: pinElement('hospital') })
             .setLngLat([hospital.lon, hospital.lat])
             .addTo(map)
         } else {
           hospitalMarkerRef.current.setLngLat([hospital.lon, hospital.lat])
         }
       }
+
+      // Frame the whole response (ambulance route, scene, hospital) once per
+      // dispatch, so a scene outside the default city-centre view is visible
+      // without the operator having to pan to find it.
+      const dispatchId = dispatchedIncident?.dispatch?.dispatch_id
+      if (route && route.length > 0 && dispatchId && fittedDispatchRef.current !== dispatchId) {
+        const bounds = new maplibregl.LngLatBounds(route[0], route[0])
+        for (const coord of route) bounds.extend(coord)
+        if (dispatchedIncident) bounds.extend([dispatchedIncident.location.lon, dispatchedIncident.location.lat])
+        if (hospital) bounds.extend([hospital.lon, hospital.lat])
+        map.fitBounds(bounds, { padding: 90, maxZoom: 15, duration: 800 })
+        fittedDispatchRef.current = dispatchId
+      }
     }
 
-    if (map.isStyleLoaded()) draw()
+    // `load` has already fired once the map is up, so waiting on it again would
+    // silently drop this draw; the route source existing is the real readiness
+    // signal.
+    if (map.getSource('route')) draw()
     else map.once('load', draw)
   }, [dispatchedIncident, hospitals])
 
@@ -149,30 +218,21 @@ function MapView() {
         let marker = markers[id]
         if (!marker) {
           const el = document.createElement('div')
-          el.style.background = state === 'GREEN' ? '#00734e' : '#ffffff'
-          el.style.color = state === 'GREEN' ? '#6efbbd' : '#5c403f'
-          el.style.border = `1px solid ${state === 'GREEN' ? '#00734e' : '#906f6e'}`
-          el.style.borderRadius = '999px'
-          el.style.padding = '2px 8px'
-          el.style.fontSize = '10px'
-          el.style.fontFamily = '"JetBrains Mono", ui-monospace, monospace'
-          el.style.fontWeight = '700'
-          el.style.letterSpacing = '0.05em'
-          el.style.textTransform = 'uppercase'
-          el.textContent = state
+          el.className = 'map-junction'
+          el.dataset.state = state
+          el.textContent = junction.name
+          el.title = `${junction.name}: ${state === 'GREEN' ? 'held green' : 'normal cycle'}`
           marker = new maplibregl.Marker({ element: el }).setLngLat([junction.lon, junction.lat]).addTo(map)
           markers[id] = marker
         } else {
           const el = marker.getElement()
-          el.textContent = state
-          el.style.background = state === 'GREEN' ? '#00734e' : '#ffffff'
-          el.style.color = state === 'GREEN' ? '#6efbbd' : '#5c403f'
-          el.style.border = `1px solid ${state === 'GREEN' ? '#00734e' : '#906f6e'}`
+          el.dataset.state = state
+          el.title = `${junction.name}: ${state === 'GREEN' ? 'held green' : 'normal cycle'}`
         }
       }
     }
 
-    if (map.isStyleLoaded()) draw()
+    if (map.getSource('route')) draw()
     else map.once('load', draw)
   }, [corridor, junctions])
 
@@ -184,7 +244,7 @@ function MapView() {
     if (!map || !latest) return
 
     if (!ambulanceMarkerRef.current) {
-      ambulanceMarkerRef.current = new maplibregl.Marker({ color: AMBULANCE_MARKER_COLOR })
+      ambulanceMarkerRef.current = new maplibregl.Marker({ element: pinElement('ambulance') })
         .setLngLat([latest.lon, latest.lat])
         .addTo(map)
       return
@@ -207,8 +267,16 @@ function MapView() {
   }, [ambulances, dispatchedIncident])
 
   return (
-    <div className="w-full h-full min-h-[24rem] bg-surface-container-lowest border border-outline-variant rounded overflow-hidden">
+    <div className="relative w-full h-full min-h-[24rem] bg-card rounded-card shadow-card overflow-hidden">
       <div ref={mapContainerRef} className="w-full h-full" />
+      <ul className="absolute top-4 left-4 m-0 p-0 list-none flex flex-wrap gap-x-4 gap-y-1.5 rounded-tile bg-card/95 px-4 py-2.5 shadow-card text-[13px] text-ink-2 max-w-[calc(100%-2rem)]">
+        {LEGEND.map((item) => (
+          <li key={item.label} className="flex items-center gap-1.5">
+            <span className={item.swatch} />
+            {item.label}
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

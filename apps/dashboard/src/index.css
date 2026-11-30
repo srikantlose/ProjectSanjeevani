@@ -1,225 +1,257 @@
 @import "tailwindcss";
 
-/* Enables `dark:` prefixed utilities (Tailwind v4 dropped darkMode:"class" from
-   config -- this custom variant is the CSS-first replacement). Most color
-   theming below instead happens by overriding the --color-* custom properties
-   under :root.dark, so components rarely need dark: prefixes at all -- see
-   the block below. */
+/* Dark mode is a class on <html> (set before first paint in index.html). */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Sanjeevani design tokens.
+   The palette comes from the project's own story: Sanjeevani is the herb that
+   brings a life back within one night, so the brand colour is herb green; the
+   golden hour (the first 60 minutes after a crash) is gold; incidents and
+   urgent actions are emergency vermilion; pending work is saffron. Light mode
+   is the "day shift", dark mode the "night shift" of a city control room. */
 @theme {
-  /* Light M3 palette -- values taken directly from the user-supplied design
-     templates (Material Design 3 tailwind.config), not invented. */
-  --color-background: #faf8ff;
-  --color-surface: #faf8ff;
-  --color-surface-dim: #d2d9f4;
-  --color-surface-bright: #faf8ff;
-  --color-surface-container-lowest: #ffffff;
-  --color-surface-container-low: #f2f3ff;
-  --color-surface-container: #eaedff;
-  --color-surface-container-high: #e2e7ff;
-  --color-surface-container-highest: #dae2fd;
-  --color-surface-variant: #dae2fd;
-  --color-surface-tint: #bf0229;
-  --color-on-background: #131b2e;
-  --color-on-surface: #131b2e;
-  --color-on-surface-variant: #5c403f;
-  --color-outline: #906f6e;
-  --color-outline-variant: #e5bdbb;
-  --color-inverse-surface: #283044;
-  --color-inverse-on-surface: #eef0ff;
-  --color-inverse-primary: #ffb3b1;
+  --color-canvas: #eff3ec;
+  --color-card: #ffffff;
+  --color-card-2: #f6f9f3;
+  --color-sunken: #e3eadf;
+  --color-ink: #15231b;
+  --color-ink-2: #46564c;
+  --color-ink-3: #66756b;
+  --color-line: #dbe3d6;
 
-  --color-primary: #9e001f;
-  --color-on-primary: #ffffff;
-  --color-primary-container: #c8102e;
-  --color-on-primary-container: #ffdad8;
-  --color-primary-fixed: #ffdad8;
-  --color-primary-fixed-dim: #ffb3b1;
-  --color-on-primary-fixed: #410007;
-  --color-on-primary-fixed-variant: #92001c;
+  --color-herb: #13704a;
+  --color-herb-soft: #dbeee2;
+  --color-herb-ink: #0b4a30;
+  --color-on-herb: #ffffff;
 
-  --color-secondary: #2559bd;
-  --color-on-secondary: #ffffff;
-  --color-secondary-container: #6c98ff;
-  --color-on-secondary-container: #002f76;
-  --color-secondary-fixed: #dae2ff;
-  --color-secondary-fixed-dim: #b1c5ff;
-  --color-on-secondary-fixed: #001946;
-  --color-on-secondary-fixed-variant: #00419e;
+  --color-alert: #dd4126;
+  --color-alert-soft: #fde2da;
+  --color-alert-ink: #8c210f;
+  --color-on-alert: #ffffff;
 
-  --color-tertiary: #00583b;
-  --color-on-tertiary: #ffffff;
-  --color-tertiary-container: #00734e;
-  --color-on-tertiary-container: #6efbbd;
-  --color-tertiary-fixed: #6ffbbe;
-  --color-tertiary-fixed-dim: #4edea3;
-  --color-on-tertiary-fixed: #002113;
-  --color-on-tertiary-fixed-variant: #005236;
+  --color-saffron: #ef9418;
+  --color-saffron-soft: #ffebcb;
+  --color-saffron-ink: #774100;
 
-  --color-error: #ba1a1a;
-  --color-on-error: #ffffff;
-  --color-error-container: #ffdad6;
-  --color-on-error-container: #93000a;
+  --color-gold: #d79f12;
+  --color-gold-soft: #fbefcc;
 
-  /* Radius */
-  --radius: 0.25rem;
-  --radius-lg: 0.5rem;
-  --radius-xl: 0.75rem;
-  --radius-full: 9999px;
+  --radius-card: 22px;
+  --radius-tile: 16px;
+  --radius-chip: 999px;
 
-  /* Named spacing scale, additive to Tailwind's default numeric scale */
-  --spacing-xs: 4px;
-  --spacing-sm: 8px;
-  --spacing-md: 16px;
-  --spacing-lg: 24px;
-  --spacing-xl: 32px;
-  --spacing-gutter: 16px;
-  --spacing-unit: 4px;
-  --spacing-margin-mobile: 16px;
-  --spacing-margin-desktop: 32px;
+  --shadow-card: 0 1px 2px rgb(21 35 27 / 0.05), 0 10px 30px -14px rgb(21 35 27 / 0.2);
+  --shadow-lift: 0 2px 4px rgb(21 35 27 / 0.06), 0 18px 40px -16px rgb(21 35 27 / 0.28);
 
-  /* Font families -- paired with same-named text sizes below (e.g.
-     `font-headline-md text-headline-md` sets family + size/leading/tracking/weight
-     together, matching how the templates combine them). */
-  --font-headline-md: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-display-lg-mobile: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-display-lg: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-stat-lg: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-body-bold: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-label-caps: "JetBrains Mono", ui-monospace, monospace;
-  --font-body-base: "Inter", ui-sans-serif, system-ui, sans-serif;
-
-  --text-headline-md: 24px;
-  --text-headline-md--line-height: 32px;
-  --text-headline-md--letter-spacing: -0.01em;
-  --text-headline-md--font-weight: 700;
-
-  --text-display-lg-mobile: 28px;
-  --text-display-lg-mobile--line-height: 34px;
-  --text-display-lg-mobile--letter-spacing: -0.01em;
-  --text-display-lg-mobile--font-weight: 800;
-
-  --text-display-lg: 36px;
-  --text-display-lg--line-height: 44px;
-  --text-display-lg--letter-spacing: -0.02em;
-  --text-display-lg--font-weight: 800;
-
-  --text-stat-lg: 32px;
-  --text-stat-lg--line-height: 40px;
-  --text-stat-lg--letter-spacing: -0.01em;
-  --text-stat-lg--font-weight: 700;
-
-  --text-body-bold: 16px;
-  --text-body-bold--line-height: 24px;
-  --text-body-bold--font-weight: 600;
-
-  --text-label-caps: 12px;
-  --text-label-caps--line-height: 16px;
-  --text-label-caps--letter-spacing: 0.05em;
-  --text-label-caps--font-weight: 700;
-
-  --text-body-base: 16px;
-  --text-body-base--line-height: 24px;
-  --text-body-base--font-weight: 400;
-}
-
-/* Dark palette. The source templates declared darkMode:"class" but only ever
-   rendered light-mode hex values, so this counterpart is derived (not copied)
-   from the same M3 tokens using standard M3 semantics: an `X-fixed`/`X-fixed-dim`
-   pair and `inverse-*` tokens are, by M3 definition, the *other* scheme's
-   values for that role -- e.g. light-mode's `inverse-primary` IS dark-mode's
-   `primary`. Applied wherever the template gives a real anchor value; the
-   surface-elevation ladder and the neutral-variant ramp (M3 has no inverse
-   token for these) are hand-built around those anchors. The `*-fixed`/
-   `*-fixed-variant` tokens are intentionally NOT overridden here -- by M3
-   definition they're theme-invariant. */
-:root.dark {
-  color-scheme: dark;
-
-  --color-background: #283044;
-  --color-surface: #283044;
-  --color-on-background: #eef0ff;
-  --color-on-surface: #eef0ff;
-  --color-inverse-surface: #faf8ff;
-  --color-inverse-on-surface: #131b2e;
-  --color-inverse-primary: #9e001f;
-
-  --color-surface-container-lowest: #0e0d15;
-  --color-surface-dim: #1a1826;
-  --color-surface-container-low: #2c3448;
-  --color-surface-container: #313a50;
-  --color-surface-container-high: #3c4560;
-  --color-surface-container-highest: #48516d;
-  --color-surface-bright: #4d5773;
-  --color-surface-variant: #4a3433;
-
-  --color-on-surface-variant: #d8c2c0;
-  --color-outline: #a58a89;
-  --color-outline-variant: #5c403f;
-
-  --color-primary: #ffb3b1;
-  --color-on-primary: #410007;
-  --color-primary-container: #92001c;
-  --color-on-primary-container: #ffdad8;
-  --color-surface-tint: #ffb3b1;
-
-  --color-secondary: #b1c5ff;
-  --color-on-secondary: #001946;
-  --color-secondary-container: #00419e;
-  --color-on-secondary-container: #dae2ff;
-
-  --color-tertiary: #4edea3;
-  --color-on-tertiary: #002113;
-  --color-tertiary-container: #005236;
-  --color-on-tertiary-container: #6ffbbe;
-
-  --color-error: #ffb4ab;
-  --color-on-error: #690005;
-  --color-error-container: #93000a;
-  --color-on-error-container: #ffdad6;
+  --font-display: "Baloo Tamma 2", ui-rounded, "Segoe UI", system-ui, sans-serif;
+  --font-body: "Hind", "Segoe UI", system-ui, sans-serif;
 }
 
 :root {
   color-scheme: light;
+  /* Map tokens (MapView): markers are HTML styled here; route + tile tint are
+     re-painted from these whenever light/dark changes. */
+  --map-incident: var(--color-alert);
+  --map-ambulance: var(--color-saffron);
+  --map-ambulance-ink: #2a1600;
+  --map-hospital: var(--color-herb);
+  --map-route: #f08a00;
+  --map-casing: #5a3000;
+  --map-tint: #eff3ec;
+  --map-tint-opacity: 0.12;
+}
+
+:root.dark {
+  color-scheme: dark;
+  --color-canvas: #0c1510;
+  --color-card: #142019;
+  --color-card-2: #192820;
+  --color-sunken: #0a110d;
+  --color-ink: #e6eee8;
+  --color-ink-2: #a8b7ad;
+  --color-ink-3: #85968b;
+  --color-line: #24352b;
+
+  --color-herb: #3cc985;
+  --color-herb-soft: #133826;
+  --color-herb-ink: #9ae6bd;
+  --color-on-herb: #052113;
+
+  --color-alert: #ff6a4d;
+  --color-alert-soft: #451a10;
+  --color-alert-ink: #ffb8a7;
+  --color-on-alert: #2b0800;
+
+  --color-saffron: #ffad42;
+  --color-saffron-soft: #3d2908;
+  --color-saffron-ink: #ffd39a;
+
+  --color-gold: #f2c443;
+  --color-gold-soft: #37300d;
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -16px rgb(0 0 0 / 0.7);
+  --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.45), 0 20px 44px -18px rgb(0 0 0 / 0.8);
+
+  --map-ambulance-ink: #241500;
+  --map-route: #ffad42;
+  --map-casing: #1c1000;
+  --map-tint: #0c1510;
+  --map-tint-opacity: 0.32;
 }
 
 body {
   margin: 0;
-  font-family: var(--font-body-base);
+  font-family: var(--font-body);
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display {
+  letter-spacing: -0.01em;
+}
+
+/* Filled, rounded icons read softer than outlined ones at small sizes. */
+.icon {
+  font-family: "Material Symbols Rounded";
+  font-weight: normal;
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  font-feature-settings: "liga";
+  -webkit-font-smoothing: antialiased;
+  font-variation-settings: "FILL" 1, "wght" 500, "GRAD" 0, "opsz" 24;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
 }
 
 ::-webkit-scrollbar {
-  width: 6px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background-color: var(--color-outline-variant);
-  border-radius: 4px;
+  background-color: var(--color-line);
+  border-radius: 999px;
 }
 
-@keyframes pulse-crimson {
+@keyframes live-dot {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+.live-dot {
+  animation: live-dot 1.6s ease-in-out infinite;
+}
+
+/* Map markers (MapView). */
+.map-pin {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  border: 3px solid #ffffff;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.3);
+}
+.map-pin .icon {
+  font-size: 20px;
+}
+.map-pin--incident {
+  background: var(--map-incident);
+  color: #ffffff;
+  animation: pin-pulse 1.8s ease-out infinite;
+}
+.map-pin--ambulance {
+  background: var(--map-ambulance);
+  color: var(--map-ambulance-ink);
+}
+.map-pin--hospital {
+  background: var(--map-hospital);
+  color: #ffffff;
+}
+@keyframes pin-pulse {
   0% {
-    transform: scale(0.95);
-    box-shadow: 0 0 0 0 rgba(158, 0, 31, 0.7);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--map-incident) 65%, transparent);
   }
   70% {
-    transform: scale(1);
-    box-shadow: 0 0 0 10px rgba(158, 0, 31, 0);
+    box-shadow: 0 0 0 16px color-mix(in srgb, var(--map-incident) 0%, transparent);
   }
   100% {
-    transform: scale(0.95);
-    box-shadow: 0 0 0 0 rgba(158, 0, 31, 0);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--map-incident) 0%, transparent);
   }
 }
-.pulse-crimson {
-  animation: pulse-crimson 2s infinite;
+
+.map-junction {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 999px;
+  padding: 3px 9px 3px 6px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--color-card);
+  color: var(--color-ink-2);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+}
+.map-junction::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--color-ink-3);
+}
+.map-junction[data-state="GREEN"] {
+  background: var(--color-herb);
+  color: var(--color-on-herb);
+}
+.map-junction[data-state="GREEN"]::before {
+  background: var(--color-on-herb);
 }
 
-@keyframes dash {
-  to {
-    stroke-dashoffset: -12;
+/* MapLibre's own controls, softened to match the cards. */
+.maplibregl-ctrl-group {
+  border-radius: 14px !important;
+  overflow: hidden;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.18) !important;
+}
+.maplibregl-ctrl-attrib {
+  border-radius: 999px 0 0 0;
+}
+.dark .maplibregl-ctrl-group {
+  background: var(--color-card) !important;
+}
+.dark .maplibregl-ctrl-group button + button {
+  border-top-color: var(--color-line) !important;
+}
+.dark .maplibregl-ctrl button .maplibregl-ctrl-icon,
+.dark .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}
+.dark .maplibregl-ctrl-attrib,
+.dark .maplibregl-ctrl-attrib.maplibregl-compact {
+  background: color-mix(in srgb, var(--color-card) 88%, transparent) !important;
+  color: var(--color-ink-2);
+}
+.dark .maplibregl-ctrl-attrib a {
+  color: var(--color-ink-2) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-dot,
+  .map-pin--incident {
+    animation: none;
   }
 }

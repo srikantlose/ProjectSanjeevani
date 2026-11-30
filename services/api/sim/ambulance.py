@@ -86,6 +86,7 @@ def dispatch_incident(incident: Incident, db: Session, tick_interval_s: float = 
         "hospital_name": hosp.name,
         "eta_seconds": eta_seconds_initial,
         "route": route["coordinates"],
+        "dispatched_at": dispatch.created_at,
     }
 
 

@@ -10,9 +10,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@fontsource/inter": "^5.2.8",
-    "@fontsource/jetbrains-mono": "^5.2.8",
-    "@fontsource/plus-jakarta-sans": "^5.2.8",
+    "@fontsource/baloo-tamma-2": "^5.2.8",
+    "@fontsource/hind": "^5.2.8",
     "maplibre-gl": "^5.24.0",
     "material-symbols": "^0.45.8",
     "react": "^19.2.7",

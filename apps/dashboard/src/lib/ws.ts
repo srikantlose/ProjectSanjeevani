@@ -1,7 +1,8 @@
 import { useStore } from '../store'
 import type { WSMessage } from '../types/events'
+import { API_BASE } from './api'
 
-const WS_URL = 'ws://localhost:8000/ws'
+const WS_URL = `${API_BASE.replace(/^http/, 'ws')}/ws`
 const BACKOFF_STEPS_MS = [1000, 2000, 4000, 10000]
 
 export function connectWS(onMessage?: (msg: WSMessage) => void): () => void {

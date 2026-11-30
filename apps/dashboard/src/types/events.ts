@@ -18,6 +18,7 @@ export interface DispatchInfo {
   hospital_name: string
   eta_seconds: number
   route: [number, number][] // GeoJSON order: [lon, lat]
+  dispatched_at?: string // ISO-8601 UTC; when the dispatch row was created
 }
 
 export type IncidentStatus = 'PENDING_VERIFICATION' | 'CONFIRMED' | 'REJECTED' | 'DISPATCHED' | 'RESOLVED'

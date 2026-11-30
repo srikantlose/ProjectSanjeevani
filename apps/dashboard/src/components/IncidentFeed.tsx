@@ -1,4 +1,5 @@
-import { Badge, severityDisplay, statusDisplay } from '../lib/display'
+import { useState } from 'react'
+import { Icon, istTime, Pill, severityDisplay, signalMeta, statusDisplay } from '../lib/display'
 import { useStore } from '../store'
 import type { Incident } from '../types/events'
 
@@ -8,33 +9,43 @@ interface IncidentCardProps {
   onSelect: (id: string) => void
 }
 
+function leadSignals(incident: Incident): string {
+  const names = Object.entries(incident.signals)
+    .filter(([, score]) => score > 0)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 2)
+    .map(([key]) => signalMeta(key).name)
+  return names.length ? names.join(' + ') : 'No signal detail recorded'
+}
+
 function IncidentCard({ incident, isSelected, onSelect }: IncidentCardProps) {
   const severity = severityDisplay(incident.severity)
   const status = statusDisplay(incident.status)
-  const isResolved = incident.status === 'REJECTED' || incident.status === 'RESOLVED'
+  const isClosed = incident.status === 'REJECTED' || incident.status === 'RESOLVED'
 
   return (
     <button
       type="button"
       onClick={() => onSelect(incident.id)}
-      className={`w-full text-left bg-surface-container-lowest border rounded flex overflow-hidden transition-colors cursor-pointer hover:bg-surface-container-low ${
-        isSelected ? 'border-secondary' : 'border-outline-variant'
-      } ${isResolved ? 'opacity-70' : ''}`}
+      aria-pressed={isSelected}
+      data-incident={incident.id}
+      className={`w-full shrink-0 text-left rounded-tile bg-card p-3.5 flex gap-3 items-start cursor-pointer transition-all shadow-card hover:shadow-lift focus-visible:outline-2 focus-visible:outline-herb ${
+        isSelected ? 'ring-2 ring-herb' : 'ring-0'
+      } ${isClosed ? 'opacity-60 hover:opacity-90' : ''}`}
     >
-      <div className={`w-1 shrink-0 ${severity.barClass}`} />
-      <div className="p-sm w-full flex flex-col gap-xs">
-        <div className="flex justify-between items-start gap-sm">
-          <span className={`font-label-caps text-[10px] uppercase font-bold ${severity.textClass}`}>{incident.id}</span>
-          <Badge tone={status} />
-        </div>
-        <p className={`font-body-bold text-body-bold text-on-surface ${isResolved ? 'line-through' : ''}`}>
-          {incident.camera_id} &middot; {incident.mode}
-        </p>
-        <p className="text-sm text-on-surface-variant">{incident.reasons[0] ?? 'No reason recorded'}</p>
-        <div className="flex gap-xs">
-          <Badge tone={severity} />
-        </div>
-      </div>
+      <span className={`w-11 h-11 shrink-0 rounded-[14px] grid place-items-center ${severity.solid}`}>
+        <Icon name={severity.icon} className="text-[22px]" />
+      </span>
+      <span className="min-w-0 flex-1 flex flex-col">
+        <span className="flex items-baseline justify-between gap-2">
+          <span className="font-display font-semibold text-[17px] leading-tight text-ink truncate">{incident.location.label}</span>
+          <span className="text-[13px] text-ink-3 tabular whitespace-nowrap">{istTime(incident.detected_at)}</span>
+        </span>
+        <span className="text-[13.5px] text-ink-2 mt-0.5 truncate">{leadSignals(incident)}</span>
+        <span className="mt-2 flex flex-wrap gap-1.5">
+          <Pill tone={status} />
+        </span>
+      </span>
     </button>
   )
 }
@@ -46,17 +57,41 @@ interface IncidentFeedProps {
 
 function IncidentFeed({ onSelect, selectedId }: IncidentFeedProps) {
   const incidents = useStore((s) => s.incidents)
+  const [showDismissed, setShowDismissed] = useState(false)
   const sorted = Object.values(incidents).sort((a, b) => (a.detected_at < b.detected_at ? 1 : -1))
+  // False alarms and duplicate fires on the same event fold away so the live
+  // ones stay in view.
+  const live = sorted.filter((i) => i.status !== 'REJECTED')
+  const dismissed = sorted.filter((i) => i.status === 'REJECTED')
 
   if (sorted.length === 0) {
-    return <p className="text-on-surface-variant text-sm px-1">No incidents detected yet.</p>
+    return (
+      <div className="rounded-tile bg-card/60 border-2 border-dashed border-line px-4 py-6 text-center text-ink-3 text-[14px]">
+        No incidents yet. New ones appear here the moment the engine flags them.
+      </div>
+    )
   }
 
   return (
-    <div className="flex-1 overflow-y-auto flex flex-col gap-sm pr-1">
-      {sorted.map((incident) => (
+    <div className="flex-1 min-h-0 flex flex-col gap-2.5 lg:overflow-y-auto -mx-1.5 px-1.5 pt-0.5 pb-3">
+      {live.map((incident) => (
         <IncidentCard key={incident.id} incident={incident} isSelected={incident.id === selectedId} onSelect={onSelect} />
       ))}
+      {dismissed.length > 0 && (
+        <button
+          type="button"
+          onClick={() => setShowDismissed((v) => !v)}
+          aria-expanded={showDismissed}
+          className="shrink-0 self-start flex items-center gap-1.5 rounded-chip px-3 py-1.5 text-[13.5px] font-medium text-ink-2 hover:bg-card hover:text-ink transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-herb"
+        >
+          <Icon name={showDismissed ? 'expand_less' : 'expand_more'} className="text-[20px]" />
+          {showDismissed ? 'Hide' : 'Show'} {dismissed.length} dismissed
+        </button>
+      )}
+      {showDismissed &&
+        dismissed.map((incident) => (
+          <IncidentCard key={incident.id} incident={incident} isSelected={incident.id === selectedId} onSelect={onSelect} />
+        ))}
     </div>
   )
 }
