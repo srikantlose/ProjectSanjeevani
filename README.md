@@ -46,11 +46,11 @@ Each step is real code. The ambulances, signals and hospitals are simulated acto
 
 | Control room | Dispatch |
 |---|---|
-| <img alt="Control room" src="docs/images/control-light.jpg"> | <img alt="Dispatch board with an ambulance en route" src="docs/images/dispatch-light.jpg"> |
+| <img alt="Control room" src="docs/images/control-dark.jpg"> | <img alt="Dispatch board with an ambulance en route" src="docs/images/dispatch-dark.jpg"> |
 | **Hospital** | **Performance** |
-| <img alt="Hospital pre-alert board" src="docs/images/hospital-light.jpg"> | <img alt="Evaluation results" src="docs/images/metrics-light.jpg"> |
+| <img alt="Hospital pre-alert board" src="docs/images/hospital-dark.jpg"> | <img alt="Evaluation results" src="docs/images/metrics-dark.jpg"> |
 
-Every screen has a day-shift (light) and night-shift (dark) mode.
+The dashboard opens in night shift (dark). The sun button in the top bar switches to day shift (light), and the choice is remembered.
 
 ## How it works
 

@@ -7,8 +7,9 @@
    The palette comes from the project's own story: Sanjeevani is the herb that
    brings a life back within one night, so the brand colour is herb green; the
    golden hour (the first 60 minutes after a crash) is gold; incidents and
-   urgent actions are emergency vermilion; pending work is saffron. Light mode
-   is the "day shift", dark mode the "night shift" of a city control room. */
+   urgent actions are emergency vermilion; pending work is saffron. Dark mode
+   is the "night shift" of a city control room and the default (index.html);
+   light mode is the "day shift". */
 @theme {
   --color-canvas: #eff3ec;
   --color-card: #ffffff;

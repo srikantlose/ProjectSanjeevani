@@ -5,16 +5,17 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Sanjeevani · Golden-hour response</title>
-    <meta name="theme-color" content="#13704a" />
+    <meta name="theme-color" content="#142019" />
     <script>
-      // Set the light/dark class before first paint so there's no flash.
+      // Night shift (dark) is the default; a saved choice of day shift (light)
+      // overrides it. Set before first paint so there's no flash.
+      var dayShift = false
       try {
-        if (localStorage.getItem('sanjeevani-theme') === 'dark') {
-          document.documentElement.classList.add('dark')
-        }
+        dayShift = localStorage.getItem('sanjeevani-theme') === 'light'
       } catch {
-        /* localStorage unavailable (e.g. privacy mode) -- default to light */
+        /* localStorage unavailable (e.g. privacy mode) -- keep the default */
       }
+      if (!dayShift) document.documentElement.classList.add('dark')
     </script>
   </head>
   <body>

@@ -24,7 +24,7 @@ Point it at an API on another port with `VITE_API_BASE`, for example `VITE_API_B
 
 ## Where things live
 
-- `src/index.css`: design tokens (colours, radii, shadows, fonts) for the light day shift and the dark night shift.
+- `src/index.css`: design tokens (colours, radii, shadows, fonts) for the dark night shift (the default) and the light day shift.
 - `src/lib/display.tsx`: shared primitives (`Card`, `Pill`, `StatCard`) and the plain-language names for severities, statuses and signals.
 - `src/lib/clock.ts`: the dashboard's "now", which the replay can speed up.
 - `src/types/events.ts`: mirror of the API's payloads (`services/api/schemas.py`); change both together.
