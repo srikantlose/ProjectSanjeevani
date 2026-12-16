@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { API_BASE, verifyIncident } from '../lib/api'
+import { DemoNotice } from '../lib/demo'
 import { Card, CardTitle, Icon } from '../lib/display'
 import type { Incident } from '../types/events'
 
@@ -36,8 +37,12 @@ function VerifyModal({ incident }: { incident: Incident }) {
     try {
       await verifyIncident(incident.id, decision)
     } catch (err) {
-      console.error('verifyIncident failed', err)
-      setError("That didn't go through. Check the connection and try again.")
+      if (err instanceof DemoNotice) {
+        setError(err.message)
+      } else {
+        console.error('verifyIncident failed', err)
+        setError("That didn't go through. Check the connection and try again.")
+      }
     } finally {
       setBusy(null)
     }

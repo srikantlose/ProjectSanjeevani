@@ -9,6 +9,10 @@ __pycache__/
 # Node
 node_modules/
 apps/dashboard/dist/
+apps/dashboard/.vercel/
+# Replay-demo media, re-encoded from data/ by scripts/build_demo_assets.py
+apps/dashboard/public/demo/media/
+apps/dashboard/public/demo/scenario_media/
 
 # Models (large binary weights)
 models/

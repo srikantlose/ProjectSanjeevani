@@ -1,7 +1,8 @@
 import maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { useEffect, useRef, useState } from 'react'
-import { API_BASE, fetchHospitals, fetchJunctions, type HospitalRecord, type JunctionRecord } from '../lib/api'
+import { fetchHospitals, fetchJunctions, TILE_URL, type HospitalRecord, type JunctionRecord } from '../lib/api'
+import { clock } from '../lib/clock'
 import { useStore } from '../store'
 
 const CENTER: [number, number] = [77.6, 12.97]
@@ -62,6 +63,7 @@ function MapView() {
   const ambulances = useStore((s) => s.ambulances)
   const corridor = useStore((s) => s.corridor)
   const [hospitals, setHospitals] = useState<HospitalRecord[]>([])
+  const [hospitalsSettled, setHospitalsSettled] = useState(false)
   const [junctions, setJunctions] = useState<JunctionRecord[]>([])
 
   // Most recent dispatch wins when several incidents have been dispatched.
@@ -73,6 +75,7 @@ function MapView() {
     fetchHospitals()
       .then(setHospitals)
       .catch((err) => console.error('fetchHospitals failed', err))
+      .finally(() => setHospitalsSettled(true))
     fetchJunctions()
       .then(setJunctions)
       .catch((err) => console.error('fetchJunctions failed', err))
@@ -89,7 +92,7 @@ function MapView() {
         sources: {
           osm: {
             type: 'raster',
-            tiles: [`${API_BASE}/tiles/{z}/{x}/{y}.png`],
+            tiles: [TILE_URL],
             tileSize: 256,
             attribution: '© OpenStreetMap contributors',
           },
@@ -150,6 +153,15 @@ function MapView() {
           : [],
       })
 
+      // No dispatch (or the replay demo restarted): clear the last response.
+      if (!dispatchedIncident) {
+        for (const ref of [incidentMarkerRef, hospitalMarkerRef, ambulanceMarkerRef]) {
+          ref.current?.remove()
+          ref.current = null
+        }
+        fittedDispatchRef.current = null
+      }
+
       if (dispatchedIncident) {
         const { lat, lon } = dispatchedIncident.location
         if (!incidentMarkerRef.current) {
@@ -175,7 +187,9 @@ function MapView() {
       // dispatch, so a scene outside the default city-centre view is visible
       // without the operator having to pan to find it.
       const dispatchId = dispatchedIncident?.dispatch?.dispatch_id
-      if (route && route.length > 0 && dispatchId && fittedDispatchRef.current !== dispatchId) {
+      // Waits for the hospital list, so a page opened after the dispatch frames
+      // the destination too instead of fitting the route alone.
+      if (route && route.length > 0 && dispatchId && hospitalsSettled && fittedDispatchRef.current !== dispatchId) {
         const bounds = new maplibregl.LngLatBounds(route[0], route[0])
         for (const coord of route) bounds.extend(coord)
         if (dispatchedIncident) bounds.extend([dispatchedIncident.location.lon, dispatchedIncident.location.lat])
@@ -190,7 +204,7 @@ function MapView() {
     // signal.
     if (map.getSource('route')) draw()
     else map.once('load', draw)
-  }, [dispatchedIncident, hospitals])
+  }, [dispatchedIncident, hospitals, hospitalsSettled])
 
   // Corridor junction markers, labeled with signal state text; only shown for
   // junctions the store actually has a state for (i.e. relevant to the active
@@ -259,7 +273,7 @@ function MapView() {
     if (tweenFrameRef.current !== null) cancelAnimationFrame(tweenFrameRef.current)
 
     function step(now: number) {
-      const t = Math.min(1, (now - startTime) / TWEEN_DURATION_MS)
+      const t = Math.min(1, (now - startTime) / (TWEEN_DURATION_MS / clock.speed()))
       marker.setLngLat([start.lng + (endLng - start.lng) * t, start.lat + (endLat - start.lat) * t])
       if (t < 1) tweenFrameRef.current = requestAnimationFrame(step)
     }

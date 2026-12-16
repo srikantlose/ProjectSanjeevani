@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Card, Icon, incidentTypeDisplay, istTime, minutesSeconds, Pill, severityDisplay } from '../lib/display'
+import { clock } from '../lib/clock'
 import { useNow } from '../lib/time'
 import { useStore } from '../store'
 
@@ -9,9 +10,10 @@ function Hospital() {
   const now = useNow()
 
   useEffect(() => {
+    if (hospitalAlerts.length === 0) receivedAtRef.current = {} // board cleared (a replay restart)
     for (const alert of hospitalAlerts) {
       if (!(alert.dispatch_id in receivedAtRef.current)) {
-        receivedAtRef.current[alert.dispatch_id] = Date.now()
+        receivedAtRef.current[alert.dispatch_id] = clock.now()
       }
     }
   }, [hospitalAlerts])

@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
+import { IS_DEMO } from '../lib/demo'
 import { Icon, istTime } from '../lib/display'
+import { useNow } from '../lib/time'
 import { useStore } from '../store'
+import DemoBar from './DemoBar'
 import Logo from './Logo'
 
 const THEME_KEY = 'sanjeevani-theme'
@@ -19,6 +22,8 @@ const LINK = {
   closed: { label: 'Offline', dot: 'bg-alert', pill: 'bg-alert-soft text-alert-ink' },
 } as const
 
+const REPLAY = { label: 'Replay', dot: 'bg-gold', pill: 'bg-gold-soft text-ink' }
+
 function useTheme() {
   const [isDark, setIsDark] = useState(() => document.documentElement.classList.contains('dark'))
 
@@ -35,11 +40,7 @@ function useTheme() {
 }
 
 function IstClock() {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(id)
-  }, [])
+  const now = useNow()
   return (
     <span className="hidden sm:flex items-baseline gap-1.5 text-ink-2">
       <span className="font-display font-semibold text-[18px] text-ink tabular">{istTime(now, true)}</span>
@@ -51,7 +52,7 @@ function IstClock() {
 export default function AppShell() {
   const wsStatus = useStore((s) => s.wsStatus)
   const { isDark, toggle } = useTheme()
-  const link = LINK[wsStatus] ?? LINK.closed
+  const link = IS_DEMO && wsStatus === 'open' ? REPLAY : (LINK[wsStatus] ?? LINK.closed)
 
   return (
     <div className="bg-canvas text-ink font-body h-screen flex flex-col overflow-hidden">
@@ -86,6 +87,7 @@ export default function AppShell() {
           </button>
         </div>
       </header>
+      {IS_DEMO && <DemoBar />}
 
       <div className="flex flex-1 overflow-hidden">
         <nav className="hidden md:flex flex-col justify-between w-60 shrink-0 p-4 overflow-y-auto">

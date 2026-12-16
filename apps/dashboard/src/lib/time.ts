@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Incident } from '../types/events'
+import { clock } from './clock'
 
 const FROZEN_STATUSES = new Set(['DISPATCHED', 'RESOLVED'])
 
@@ -17,11 +18,16 @@ export function elapsedSinceDetection(incident: Incident, nowMs: number): number
   return Math.max(0, (end - start) / 1000)
 }
 
-export function useNow(intervalMs = 1000): number {
-  const [now, setNow] = useState(() => Date.now())
+export function useNow(): number {
+  const [now, setNow] = useState(() => clock.now())
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), intervalMs)
-    return () => clearInterval(id)
-  }, [intervalMs])
+    let id: ReturnType<typeof setTimeout>
+    const tick = () => {
+      setNow(clock.now())
+      id = setTimeout(tick, clock.tickMs())
+    }
+    id = setTimeout(tick, clock.tickMs())
+    return () => clearTimeout(id)
+  }, [])
   return now
 }

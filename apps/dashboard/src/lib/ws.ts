@@ -1,11 +1,18 @@
 import { useStore } from '../store'
 import type { WSMessage } from '../types/events'
 import { API_BASE } from './api'
+import { IS_DEMO, runDemo } from './demo'
 
 const WS_URL = `${API_BASE.replace(/^http/, 'ws')}/ws`
 const BACKOFF_STEPS_MS = [1000, 2000, 4000, 10000]
 
 export function connectWS(onMessage?: (msg: WSMessage) => void): () => void {
+  if (IS_DEMO) {
+    // No server to connect to: the recorded run plays into the same store.
+    useStore.getState().setWsStatus('open')
+    return runDemo()
+  }
+
   let backoffIndex = 0
   let reconnectTimer: ReturnType<typeof setTimeout> | null = null
   let closed = false

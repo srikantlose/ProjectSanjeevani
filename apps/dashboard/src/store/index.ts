@@ -18,6 +18,7 @@ interface Store {
   setWsStatus: (status: WsStatus) => void
   setIncidents: (incidents: Incident[]) => void
   applyMessage: (msg: WSMessage) => void
+  reset: () => void
 }
 
 export const useStore = create<Store>()((set) => ({
@@ -30,6 +31,8 @@ export const useStore = create<Store>()((set) => ({
   setWsStatus: (status) => set({ wsStatus: status }),
 
   setIncidents: (incidents) => set({ incidents: Object.fromEntries(incidents.map((i) => [i.id, i])) }),
+
+  reset: () => set({ incidents: {}, ambulances: {}, corridor: {}, hospitalAlerts: [] }),
 
   applyMessage: (msg) =>
     set((state) => {
