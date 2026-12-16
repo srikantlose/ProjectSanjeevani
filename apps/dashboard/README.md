@@ -1,32 +1,34 @@
-# React + TypeScript + Vite
+# Sanjeevani dashboard
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The operator-facing side of Sanjeevani: React 18, TypeScript, Vite, Tailwind v4, MapLibre GL and Zustand.
 
-Currently, two official plugins are available:
+| Route | Who it's for |
+|---|---|
+| `/control` | Control-room operator: camera feeds, incident list, evidence clip, why it was flagged, confirm or reject |
+| `/dispatch` | Dispatcher: golden-hour clock, ambulance trip, green-corridor junctions, live map |
+| `/hospital` | Trauma team: pre-alerts with likely injury and a countdown to arrival |
+| `/metrics` | Anyone: results from the latest evaluation run |
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Commands
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```powershell
+npm install
+npx vite                 # against the API on http://localhost:8000
+npm run build            # type-check + production build
+npm run lint             # oxlint
+npm run dev:demo         # replay mode, no API needed (see below)
+npm run build:demo       # what Vercel deploys
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Point it at an API on another port with `VITE_API_BASE`, for example `VITE_API_BASE=http://127.0.0.1:8010 npx vite`.
+
+## Where things live
+
+- `src/index.css`: design tokens (colours, radii, shadows, fonts) for the light day shift and the dark night shift.
+- `src/lib/display.tsx`: shared primitives (`Card`, `Pill`, `StatCard`) and the plain-language names for severities, statuses and signals.
+- `src/lib/clock.ts`: the dashboard's "now", which the replay can speed up.
+- `src/types/events.ts`: mirror of the API's payloads (`services/api/schemas.py`); change both together.
+
+## Replay mode
+
+`--mode demo` (set by `.env.demo`) builds a dashboard with no API behind it. `src/lib/demo.ts` plays `public/demo/recording.json`, a real run recorded by `scripts/record_demo.mjs`, into the same store the WebSocket normally feeds. Alerts play at their recorded times. A dispatch starts only when the visitor confirms its incident, with every timestamp shifted to that moment. The camera feeds and evidence clips under `public/demo/` come from `scripts/build_demo_assets.py` and are gitignored.
