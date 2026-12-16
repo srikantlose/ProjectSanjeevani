@@ -23,7 +23,7 @@ import { clock } from './clock'
 export const IS_DEMO = import.meta.env.VITE_DEMO === '1'
 
 export const DEMO_SPEEDS = [1, 4, 10] as const
-const DEFAULT_SPEED = 4
+const DEFAULT_SPEED = 1 // real time; the visitor can speed it up
 const LEAD_MS = 4000 // the first alert arrives this long after the replay starts
 const TICK_MS = 100
 

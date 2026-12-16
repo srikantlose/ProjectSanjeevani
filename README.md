@@ -15,7 +15,7 @@ Sanjeevani watches traffic camera video and flags a probable crash within second
 
 The hosted demo replays a recorded run of the real system: both demo cameras played through the detection engine and API, every alert, ambulance position, signal change and hospital pre-alert exactly as the server sent them. Alerts arrive on their own; you decide. Confirm one and its ambulance sets off from that moment.
 
-- Run it at 1×, 4× or 10× speed. A real ambulance takes about eight minutes to reach the scene.
+- It plays in real time (1×), as the run happened. A real ambulance takes about eight minutes to reach the scene, so switch to 4× or 10× if you don't want to wait.
 - The detection engine, API and ambulance simulation are not running behind it. Vercel hosts the dashboard only; see [How the demo is built](#how-the-demo-is-built).
 - Map tiles come from OpenStreetMap.
 
